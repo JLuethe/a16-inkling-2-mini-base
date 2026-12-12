@@ -2,7 +2,7 @@
 
 **Use the 12-core CPU launcher for generation. For repeated prompts, run `./run-inkling --fast --serve` and reuse the prompt prefix.** On a warm server, repeating a 384-token prompt reduced time to first text from 4.53 s to 0.11 s and produced the same 16 tokens. [Server results](benchmarks/runs/20261212T025252Z-warm-server/measurements.json) · [Request example](TUNING.md)
 
-Generation is near this Snapdragon X2 Elite Extreme's **CPU weight-read bandwidth limit** in the large matrix multiplies. They sustained 134–138 GB/s against 146 GB/s in the original sequential-read test. Small graph operations consume additional time. The project uses the local Inkling-enabled llama.cpp build and separately obtained GGUF weights. [CPU trace](benchmarks/barrier/README.md) · [Build instructions](TUNING.md)
+Generation is near this Snapdragon X2 Elite Extreme's **CPU weight-read bandwidth limit** in the large matrix multiplies. They sustained 134–138 GB/s against 146 GB/s in the original sequential-read test. Small graph operations consume additional time. The runtime is llama.cpp `b12973` with three pinned upstream patches; `./setup-runtime.sh` recreates it. The GGUF weights are obtained separately. [CPU trace](benchmarks/barrier/README.md) · [Runtime patches](patches/llama.cpp/README.md) · [Build instructions](TUNING.md#reproducing-a-cpu-comparison)
 
 ```bash
 ./run-inkling --fast "On the library shelf,"

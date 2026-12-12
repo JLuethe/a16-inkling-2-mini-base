@@ -54,7 +54,11 @@ In a streaming test, the first text for a fresh 384-token prompt arrived in **4.
 
 ## Reproducing a CPU comparison
 
-The project-local backend is built against the installed, tuned llama.cpp checkout at commit `59b716523f1ba73be12a9f0f51eb4c072b7fa523`. Its existing build provides the other objects and libraries. Run the following commands from this directory.
+The project-local backend is built against a tuned llama.cpp checkout: tag `b12973`, commit `59b716523f1ba73be12a9f0f51eb4c072b7fa523`, with three pinned upstream pull requests applied. Its build provides the other objects and libraries. The `llama-completion` binary comes from the same release's Linux ARM64 Snapdragon archive. [Patches, hashes and sources](patches/llama.cpp/README.md)
+
+To recreate that runtime under `~/local-ai/qwen4-cpu`, the layout the launcher expects, run `./setup-runtime.sh`. It needs `git`, `curl`, `cmake`, `ninja`, a C/C++ compiler and Python. It downloads and hash-checks the release archive, clones the tag, applies and hash-checks the patches in a worktree, and builds the shared libraries and `llama-server`. Then it runs `benchmarks/build-backend.py`. If an existing tree is already in place, the script reuses it. Set `BUILD_JOBS=3` to reduce heat and memory use while compiling. The GGUF weights are obtained separately.
+
+Run the following commands from this directory.
 
 ```bash
 python benchmarks/build-backend.py
