@@ -1,0 +1,29 @@
+configuration,prompt_tokens,decode_steps,prompt_tokens_per_s,output_tokens_per_s,status,cpu_cores,cpu_util_max,output_excerpt
+control,21,159,58.96,26.06,completed,6-17,560,"they check the books for damage and note any issues. Then, they update the library's database with t"
+uncapped,21,159,59.22,25.93,completed,6-17,default,"they check the books for damage and note any issues. Then, they update the library's database with t"
+packed,,,,,runtime failed,6-17,default,
+all,21,159,58.87,20.69,completed,0-17,default,"they check the books for damage and note any issues. Then, they update the library's database with t"
+eight,21,159,42.17,21.25,completed,10-17,default,"they check the books for damage and note any issues. Then, they update the library's database with t"
+six,21,159,33.19,17.81,completed,12-17,default,"they check the books for damage and note any issues. Then, they update the library's database with t"
+expertpack,21,159,57.32,25.12,completed,6-17,560,"they check the books for damage and note any missing pages. Then, they stamp the books with the retu"
+densepack,21,159,64.33,25.46,completed,6-17,560,"they check the books for damage and note any issues. Then, they update the library's database with t"
+gatepack,21,159,57.38,25.64,completed,6-17,560,"they check the books for damage and note any issues. Then, they update the library's database with t"
+downpack,21,159,58.75,25.81,completed,6-17,560,"they check the books for damage and note any missing pages. Then, they stamp the books with the retu"
+flashpoll,21,159,59.17,25.95,completed,6-17,560,"they check the books for damage and note any issues. Then, they update the library's database with t"
+finalcontrol,21,159,59.42,26.00,completed,6-17,560,"they check the books for damage and note any issues. Then, they update the library's database with t"
+native,21,159,46.00,25.08,completed,6-17,560,"they check the books for damage and note any issues. Then, they update the library's database with t"
+snapcpu,21,159,56.70,25.87,completed,6-17,560,"they check the books for damage and note any issues. Then, they update the library's database with t"
+thirteen,21,159,54.75,19.47,completed,5-17,560,"they check the books for damage and note any issues. Then, they update the library's database with t"
+gpu-all-32-probe,21,31,15.33,13.48,completed,6-17,560,"they check the books for damage and note any issues. Then, they update the library's database with t"
+gpu-dense-32-probe,21,31,34.99,10.18,completed,6-17,560,"they check the books for damage and note any issues. Then, they sort the books by genre and place th"
+gpu-out-32-probe,21,31,36.72,17.31,completed,6-17,560,"they check the books for damage and note any missing pages. Then, they stamp the books with the retu"
+npu-prefill-160-short,21,159,17.18,25.84,repeated G; unusable output,6-17,560,theyGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
+npu-dense-32-short,21,31,18.52,5.36,completed,6-17,560,"they check the books for damage and note any missing pages. Then, they stamp the books with the retu"
+both-32-short,21,31,15.73,4.42,completed,6-17,560,"they check the books for damage and note any missing pages. Then, they stamp the books with the retu"
+cpu-48-long,693,47,70.89,22.51,completed,6-17,560,"they collect all the books that have been returned. Then, they inspect each book to check its condit"
+gpu-all-48-long,693,47,58.46,12.14,completed,6-17,560,"they collect all the books that have been returned. Then, they inspect each book to check its condit"
+npu-prefill-48-long,693,47,20.14,23.57,repeated G; unusable output,6-17,560,GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
+both-48-long,693,47,13.88,4.67,garbled continuation,6-17,560,record collecte. The staff collects shelf space for a new book. The staff collects shelf space for a
+gpu-logits-160-short,21,159,37.06,21.58,completed,6-17,560,"they check the books for damage and note any issues. Then, they update the library's database with t"
+gpu-pack-logits-32-probe,21,31,36.65,21.51,completed,6-17,560,"they check the books for damage and note any issues. Then, they update the library's database with t"
+gpu-logits-only-160-short,21,159,57.64,19.56,completed,6-17,560,"they check the books for damage and note any issues. Then, they update the library's database with t"

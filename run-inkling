@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+project="$(cd -- "$(dirname -- "$0")" && pwd)"
+runtime="$HOME/local-ai/qwen4-cpu"
+libs="$runtime/llama-tuned/build/bin"
+completion="$runtime/accel-research/linux-arm64-snapdragon/llama-b12973/bin/llama-completion"
+cap=560
+guard=()
+mode=default
+case "${1:-}" in
+    --fast) mode=fast; shift ;;
+    --baseline) mode=baseline; shift ;;
+esac
+if [[ $# != 1 || ${1:-} == --help ]]; then
+    echo 'Usage: run-inkling [--fast|--baseline] "Text to continue"'
+    echo '       run-inkling [--fast|--baseline] --serve'
+    [[ ${1:-} == --help ]] && exit 0
+    exit 2
+fi
+if [[ $mode != baseline ]]; then
+    [[ -r "$project/runtime/libggml-cpu.so.1" ]] || {
+        echo 'Build the optimized backend with python benchmarks/build-backend.py or select --baseline.' >&2
+        exit 1
+    }
+    libs="$project/runtime:$libs"
+fi
+if [[ $mode == fast ]]; then
+    if [[ $(powerprofilesctl get) != balanced ]]; then
+        echo 'Use --fast on external power with the Balanced profile.' >&2
+        exit 2
+    fi
+    cap=640
+    guard+=(--require-ac)
+fi
+export LD_LIBRARY_PATH="$libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+common=(-m "$project/Inkling-2-Mini-Base-Q4_K_M.gguf" --offline --device none -ngl 0 --no-repack
+        -t 12 -tb 12 --cpu-range 6-17 --cpu-strict 1 --cpu-range-batch 6-17 --cpu-strict-batch 1 -c 2048)
+if [[ $1 == --serve ]]; then
+    cmd=("$runtime/llama-tuned/build/bin/llama-server" "${common[@]}"
+         --host 127.0.0.1 --port 8092 --parallel 1 --alias inkling-base)
+else
+    cmd=("$completion" "${common[@]}" -n 160 --no-conversation --perf -p "$1")
+fi
+mkdir -p "$project/benchmarks/temperatures"
+exec python3 "$project/benchmarks/guard.py" "${guard[@]}" "$project/benchmarks/temperatures" \
+    uclampset -m 0 -M "$cap" taskset -c 6-17 "${cmd[@]}"

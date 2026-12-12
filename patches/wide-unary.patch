@@ -1,0 +1,22 @@
+--- a/ggml/src/ggml-cpu/unary-ops.cpp
++++ b/ggml/src/ggml-cpu/unary-ops.cpp
+@@ -117,6 +117,19 @@
+ 
+     GGML_ASSERT( nb0 == sizeof(dst_t));
+     GGML_ASSERT(nb00 == sizeof(src0_t));
++
++    // Some decode activations consist of one wide row. Divide elements
++    // across workers instead of assigning the entire row to one worker.
++    if (ggml_nrows(src0) == 1 && ne0 >= 1024) {
++        const int64_t chunk = (ne0 + params->nth - 1) / params->nth;
++        const int64_t begin = chunk * params->ith;
++        const int64_t end = std::min(begin + chunk, ne0);
++        if (begin < end) {
++            vec_unary_op<op>(end - begin, static_cast<dst_t *>(dst->data) + begin,
++                             static_cast<const src0_t *>(src0->data) + begin);
++        }
++        return;
++    }
+ 
+     const auto [ir0, ir1] = get_thread_range(params, src0);
+ 

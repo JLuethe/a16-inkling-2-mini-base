@@ -1,0 +1,50 @@
+#version 450
+// Inkling's output head has nine Q6_K blocks per vocabulary row.
+// Each lane unpacks four weights with a common high-bit byte.
+layout(local_size_x=64, local_size_y=4) in;
+layout(binding=0, std430) readonly buffer Weights { uint weights[]; };
+layout(binding=1, std430) readonly buffer Activation { float x[]; };
+layout(binding=2, std430) writeonly buffer Scores { float scores[]; };
+layout(push_constant) uniform Shape { uint width, rows, tokens; };
+shared float partial[4][64];
+
+uint byteAt(uint address) {
+    return bitfieldExtract(weights[address / 4], int(address % 4) * 8, 8);
+}
+int scaleAt(uint address) {
+    return bitfieldExtract(int(weights[address / 4]), int(address % 4) * 8, 8);
+}
+void main() {
+    uint lane = gl_LocalInvocationID.x;
+    uint y = gl_LocalInvocationID.y;
+    uint row = 4 * gl_WorkGroupID.x + y;
+    uint halfBlock = lane / 32;
+    uint j = lane % 32;
+    float sum = 0.0;
+    if (row < rows) {
+        for (uint b = 0; b < 9; ++b) {
+            uint base = (row * 9 + b) * 210;
+            uint lo = base + 64 * halfBlock + j;
+            uint a = byteAt(lo), c = byteAt(lo + 32);
+            uint hi = byteAt(base + 128 + 32 * halfBlock + j);
+            uint s = base + 192 + halfBlock * 8 + j / 16;
+            uint col = b * 256 + halfBlock * 128 + j;
+            ivec4 q = ivec4((a & 15) | ((hi & 3) << 4),
+                            (c & 15) | (((hi >> 2) & 3) << 4),
+                            (a >> 4) | (((hi >> 4) & 3) << 4),
+                            (c >> 4) | ((hi >> 6) << 4)) - 32;
+            ivec4 scales = ivec4(scaleAt(s), scaleAt(s+2), scaleAt(s+4), scaleAt(s+6));
+            vec4 inputValues = vec4(x[col], x[col+32], x[col+64], x[col+96]);
+            vec2 factors = unpackHalf2x16(weights[(base + 208) / 4]);
+            float factor = ((base + 208) & 2) == 0 ? factors.x : factors.y;
+            sum += factor * dot(vec4(q * scales), inputValues);
+        }
+    }
+    partial[y][lane] = sum;
+    barrier();
+    for (uint stride = 32; stride > 0; stride /= 2) {
+        if (lane < stride) partial[y][lane] += partial[y][lane + stride];
+        barrier();
+    }
+    if (lane == 0 && row < rows) scores[row] = partial[y][0];
+}

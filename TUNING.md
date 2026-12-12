@@ -1,0 +1,87 @@
+# Inkling CPU tuning plan
+
+1. Keep the current model and Balanced profile. Use the original cap of 560 for controls and the approved 640 cap for the fast trial. Before each benchmark, check the CPU sensors. While it runs, log the hottest CPU reading and frequency to disk and stop the workload at 90°C.
+2. Establish a baseline with a fixed text completion. Use the earlier CPU profile to prioritize expert matrix multiplication and the output projection, then compare timing with the same weights and sampling settings.
+3. Compare promising changes in alternating order on prose and code. Check the generated output, prompt processing, and generation speed. Record the first-token or startup improvement separately if reusing a loaded model helps.
+4. Put repeatable improvements behind the normal launcher or a documented opt-in mode. Retain the previous CPU path as a control.
+
+## Measured results
+
+On December 11, 2026 the Zenbook A16 ran on external power with the Balanced profile. The experiment used the existing Q4_K_M weights, 12 CPU workers on cores 6–17, a 2,048-token context and offline raw text completion. The decode measurement excludes startup and prompt processing.
+
+| 160-token completion | Original launcher, two runs (tok/s) | Fast mode, two runs (tok/s) |
+|---|---|---|
+| Library prose | 26.24, 24.93 | 28.84, 26.97 |
+| Python function | 25.81, 25.86 | 27.61, 27.52 |
+| Science explanation | 24.90, 25.94 | 26.44, 26.26 |
+| Median across all six | **25.84** | **27.25** |
+
+The median increased by **5.5%**. Each pair used the same prompt, greedy sampling and output length. The baseline and fast output hashes matched for all three prompts in both rounds. Speed varied with workload and run order. Six short runs per configuration establish a short-completion result; sustained generation speed remains unmeasured. The highest sampled CPU temperature was **88.8°C** during the back-to-back comparisons, close to the 90°C stop.
+
+The earlier CPU profile showed that expert and dense matrix multiplication used most of a decode step. A candidate that redistributed expert rows and changed the Q4_K dot-product accumulation returned 26.17 tok/s versus 26.37 for its control. The launcher divides long, single-row activation operations among the CPU workers. Each worker evaluates the original scalar operation on its own elements. At the original cap, the initial prose screen went from 26.37 to 27.44 tok/s. In the final prose pair, the original and optimized backends at the same cap delivered 24.93 and 26.36 tok/s. The faster optional mode also raises the workload's utilization cap from 560 to 640 on the scheduler's 0–1024 scale.
+
+[Per-run timings, temperatures and output hashes](benchmarks/speed-results.csv) · [Raw benchmark logs](benchmarks/runs) · [CPU patch](patches/wide-unary.patch)
+
+## Running Inkling
+
+From this folder, the ordinary command uses the optimized CPU backend with the original cap. Select fast mode on external power with Balanced selected, or select the original backend and cap for comparison.
+
+```bash
+./run-inkling "On the library shelf,"
+./run-inkling --fast "On the library shelf,"
+./run-inkling --baseline "On the library shelf,"
+```
+
+All modes monitor the CPU sensors, save temperature and clock samples under `benchmarks/temperatures/`, and stop the workload if a reading reaches 90°C. Fast mode also stops if external power is disconnected. The polling guard can only act on temperatures Linux reports while the system is responsive. The earlier abrupt reboot still has an unknown cause.
+
+## Reusing a prompt
+
+For repeated requests, keep the model in memory by starting the foreground server. Press Ctrl-C to release it. The server listens on the laptop's loopback interface. This model takes raw text through the completion endpoint.
+
+```bash
+./run-inkling --fast --serve
+```
+
+Send a raw prompt from a second terminal.
+
+```bash
+curl --silent --show-error http://127.0.0.1:8092/completion \
+  -H 'Content-Type: application/json' \
+  -d '{"prompt":"On the library shelf,","n_predict":64,"cache_prompt":true}'
+```
+
+In a streaming test, the first text for a fresh 384-token prompt arrived in **4.53 s** after the request. Repeating it reused 380 prompt tokens and returned the first text in **0.11 s**. Both requests generated 16 tokens at about 26.3 tok/s with identical text. The server had already loaded the model for both measurements. A fresh prompt with a different prefix must still be processed. [Streaming request timings](benchmarks/runs/20261212T025252Z-warm-server/measurements.json)
+
+## Reproducing a CPU comparison
+
+The project-local backend is built against the installed, tuned llama.cpp checkout at commit `59b716523f1ba73be12a9f0f51eb4c072b7fa523`. Its existing build provides the other objects and libraries. Run the following commands from this directory.
+
+```bash
+python benchmarks/build-backend.py
+python benchmarks/test_guard.py
+python benchmarks/compare.py control --tokens 160 --prompt prose
+python benchmarks/compare.py fast --tokens 160 --prompt prose --lib runtime --cap 640
+```
+
+The comparison tool writes a fresh directory in `benchmarks/runs/` per invocation. Run one workload at a time. The second validation round started each run after the hottest monitored sensor fell to 64°C or below.
+
+## Adreno X2-90 output projection
+
+The experimental Vulkan kernel scores Inkling's 201,024 vocabulary entries from a 2,304-element activation. A standalone test used the actual Q6_K output weights and a deterministic activation exactly representable in Q8_K. Across seven measured iterations after warm-up, the full head took a median of 5.84 ms on Adreno, including submission and readback, and 4.90 ms on twelve CPU workers. The relative RMS difference across the logits was 1.07 × 10⁻⁷.
+
+For the completion test, one worker submitted 67,008 rows to Adreno, and eleven workers computed the other 134,016 rows on the CPU. Both configurations ran the project-local CPU backend on Balanced at cap 640, with identical greedy sampling, 96 requested tokens, and a 90°C cutoff across CPU and GPU sensors. Each pair produced byte-identical output.
+
+| Prompt | CPU generation | CPU + Adreno generation |
+| --- | ---: | ---: |
+| Prose | 28.93 tok/s | 23.39 tok/s |
+| Code | 28.51 tok/s | 24.24 tok/s |
+
+The peak observed temperature in these four runs was 73.3°C. The normal launcher uses the faster CPU configuration. To reproduce the GPU tests on this laptop, run the following from the project directory on AC and Balanced.
+
+```bash
+benchmarks/adreno/test-head
+benchmarks/adreno/test-head --completion --tokens 96 --cap 640 --prompt prose
+INKLING_GUARD_GPU=1 python benchmarks/compare.py adreno-control --lib runtime --tokens 96 --cap 640 --prompt prose
+```
+
+The build uses the existing local llama.cpp headers, Vulkan headers, and Adreno host helper identified in the [test script](benchmarks/adreno/test-head). The two completion modes share the same CPU backend. The experimental hook handles only the single-token output projection.

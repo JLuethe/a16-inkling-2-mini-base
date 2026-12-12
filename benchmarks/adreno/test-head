@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+project=$(cd "$here/../.." && pwd)
+qwen=$HOME/local-ai/qwen4-cpu
+llama=$qwen/llama-tuned
+host=$HOME/local-ai/sme-clean.qN28Ny/guide/accelerators/x2-kernels
+build=$(mktemp -d)
+trap 'rm -rf -- "$build"' EXIT
+glslc -O "$here/output-q6.comp" -o "$build/head.spv"
+if [[ ${1:-} == --completion ]]; then
+    shift
+    c++ -O3 -std=c++17 -shared -fPIC -I"$host" -I"$qwen/prompt-paths/vulkan-deps/usr/include" \
+        -I"$llama/ggml/include" -I"$llama/ggml/src" -I"$llama/ggml/src/ggml-cpu" \
+        "$here/split-head.cpp" -lvulkan -ldl -o "$build/split.so"
+    INKLING_HEAD_SPV="$build/head.spv" INKLING_GUARD_GPU=1 python "$project/benchmarks/compare.py" \
+        adreno-split --lib "$project/runtime" --preload "$build/split.so" "$@"
+    exit
+fi
+c++ -O3 -std=c++17 -fopenmp -I"$host" -I"$qwen/prompt-paths/vulkan-deps/usr/include" \
+    -I"$llama/ggml/include" "$here/test-head.cpp" -L"$llama/build/bin" -lggml-cpu -lggml-base -lvulkan -o "$build/test-head"
+export LD_LIBRARY_PATH="$project/runtime:$llama/build/bin${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export OMP_PROC_BIND=true OMP_PLACES=cores
+INKLING_GUARD_GPU=1 python "$project/benchmarks/guard.py" --require-ac "$project/benchmarks/temperatures" \
+    uclampset -m 0 -M 560 taskset -c 6-17 "$build/test-head" "$project/Inkling-2-Mini-Base-Q4_K_M.gguf" "$build/head.spv"

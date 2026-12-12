@@ -1,0 +1,6 @@
+/tmp/zenbook-qwen4-control-3.log:0.05.871.230 I common_perf_print:        eval time =    4845.26 ms /   159 runs   (   30.47 ms per token,    32.82 tokens per second)
+/tmp/zenbook-inkling-base-3.log:0.07.225.638 I common_perf_print:        eval time =    6086.56 ms /   159 runs   (   38.28 ms per token,    26.12 tokens per second)
+/tmp/zenbook-qwen4-control-2.log:0.05.908.168 I common_perf_print:        eval time =    4880.09 ms /   159 runs   (   30.69 ms per token,    32.58 tokens per second)
+/tmp/zenbook-inkling-base-2.log:0.07.287.404 I common_perf_print:        eval time =    6155.03 ms /   159 runs   (   38.71 ms per token,    25.83 tokens per second)
+/tmp/zenbook-inkling-base-1.log:0.07.245.765 I common_perf_print:        eval time =    6121.56 ms /   159 runs   (   38.50 ms per token,    25.97 tokens per second)
+/tmp/zenbook-qwen4-control-timings.log:0.43.167.153 I common_perf_print:        eval time =    5214.67 ms /   159 runs   (   32.80 ms per token,    30.49 tokens per second)

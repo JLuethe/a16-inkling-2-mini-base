@@ -1,0 +1,39 @@
+{
+  "ready_s": 1.1474357719999944,
+  "requests": [
+    {
+      "request": "first",
+      "first_text_s": 4.534717742999987,
+      "wall_s": 5.10555452899996,
+      "content": " Shelf S holds 241 books from the 1963 collection.\nNote",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 384,
+        "prompt_ms": 4532.651,
+        "prompt_per_token_ms": 11.803778645833333,
+        "prompt_per_second": 84.7186337531833,
+        "predicted_n": 16,
+        "predicted_ms": 570.649,
+        "predicted_per_token_ms": 38.04326666666667,
+        "predicted_per_second": 26.28586048516689
+      }
+    },
+    {
+      "request": "repeat",
+      "first_text_s": 0.1089953109999442,
+      "wall_s": 0.6782168189999993,
+      "content": " Shelf S holds 241 books from the 1963 collection.\nNote",
+      "timings": {
+        "cache_n": 380,
+        "prompt_n": 4,
+        "prompt_ms": 106.241,
+        "prompt_per_token_ms": 26.56025,
+        "prompt_per_second": 37.650248021008835,
+        "predicted_n": 16,
+        "predicted_ms": 569.091,
+        "predicted_per_token_ms": 37.9394,
+        "predicted_per_second": 26.357823265523443
+      }
+    }
+  ]
+}

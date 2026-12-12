@@ -1,0 +1,28 @@
+warning: no usable GPU found, --gpu-layers option will be ignored
+warning: one possible reason is that llama.cpp was compiled without GPU support
+warning: consult docs/build.md for compilation instructions
+0.00.002.044 I srv  llama_server: initializing ...
+0.00.002.056 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.002.903 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.004.584 I srv    load_model: loading model '$HOME/Code/s16-inkling-2-mini-base/Inkling-2-Mini-Base-Q4_K_M.gguf'
+0.00.598.573 I cmn          init: llama threadpool init, n_threads = 12
+0.00.697.060 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 2048, kv_unified = 'false'
+0.00.698.661 I srv  server_run_i: model loaded
+0.00.698.709 I srv  server_on_li: listening on http://127.0.0.1:8092
+0.00.828.347 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.00.828.404 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.05.251.806 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =    380, progress = 0.99, t =   4.42 s / 85.91 tokens per second
+0.05.931.733 I slot print_timing: id  0 | task 0 | prompt eval time =    4532.65 ms /   384 tokens (   11.80 ms per token,    84.72 tokens per second)
+0.05.931.738 I slot print_timing: id  0 | task 0 |        eval time =     570.65 ms /    16 tokens (   38.04 ms per token,    26.29 tokens per second)
+0.05.931.738 I slot print_timing: id  0 | task 0 |       total time =    5103.30 ms /   400 tokens
+0.05.931.741 I slot print_timing: id  0 | task 0 |    graphs reused =         14
+0.05.931.742 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.05.931.767 I slot      release: id  0 | task 0 | stop processing: n_tokens = 399, truncated = 0
+0.05.934.817 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.962
+0.05.934.836 I slot launch_slot_: id  0 | task 18 | processing task, is_child = 0
+0.06.610.185 I slot print_timing: id  0 | task 18 | prompt eval time =     106.24 ms /     4 tokens (   26.56 ms per token,    37.65 tokens per second)
+0.06.610.191 I slot print_timing: id  0 | task 18 |        eval time =     569.09 ms /    16 tokens (   37.94 ms per token,    26.36 tokens per second)
+0.06.610.191 I slot print_timing: id  0 | task 18 |       total time =     675.33 ms /    20 tokens
+0.06.610.192 I slot print_timing: id  0 | task 18 |    graphs reused =         28
+0.06.610.192 I slot print_timing: id  0 | task 18 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.06.610.210 I slot      release: id  0 | task 18 | stop processing: n_tokens = 399, truncated = 0
