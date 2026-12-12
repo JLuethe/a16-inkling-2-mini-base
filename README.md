@@ -30,3 +30,7 @@ Rates below measure generated tokens per second unless the row specifies first-t
 | KleidiAI and packed Q4_0 experts | No compatible Q4_K KleidiAI kernel. CPU-packed Q4_0 shortened warm first-text time 7–10%. Perplexity rose on both samples. | Three short notebook continuations | Document only. [Kernels and quality](benchmarks/engines/README.md) |
 
 For substantially higher generation speed, lower-bit experts would reduce bytes read per token at a potential quality cost. A smaller model would also reduce the weight traffic. Neither option was tested in this wrap-up.
+
+## License
+
+The scripts, patches, notes and measurements in this repository are released under the [MIT License](LICENSE). The files in [`patches/llama.cpp/`](patches/llama.cpp/README.md) are upstream llama.cpp contributions under llama.cpp's MIT license. The Inkling 2 Mini Base weights are not included. They are licensed separately under Apache-2.0.
