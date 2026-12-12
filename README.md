@@ -1,50 +1,32 @@
 # Inkling 2 Mini Base on the ASUS Zenbook A16
 
-Work log for December 11, 2026, on the UX3607OA with Snapdragon X2 Elite Extreme, Adreno X2-90 GPU, and Hexagon NPU. **The fastest validated launcher uses the CPU.** On external power with the Balanced profile, fast mode generated a median **27.25 tokens/s** across six 160-token completions, up from **25.84 tokens/s** with the original backend and cap. Every matched pair produced identical text. [CPU measurements](benchmarks/speed-results.csv)
+**Use the 12-core CPU launcher for generation. For repeated prompts, run `./run-inkling --fast --serve` and reuse the prompt prefix.** On a warm server, repeating a 384-token prompt reduced time to first text from 4.53 s to 0.11 s and produced the same 16 tokens. [Server results](benchmarks/runs/20261212T025252Z-warm-server/measurements.json) · [Request example](TUNING.md)
 
-A follow-up on the same laptop changed twelve Q8_0 expert tensors to Q5_0. In six fresh comparisons per model, the optional `--fast-down5` mode reached **29.39 tokens/s** against **28.65** with the original weights. Two short WikiText-2 samples had nearly identical perplexity. One of three greedy prompts produced a different continuation. [Bandwidth, barrier profile, quantization, and follow-up experiments](benchmarks/ceiling/README.md)
+Generation is near this Snapdragon X2 Elite Extreme's **CPU weight-read bandwidth limit** in the large matrix multiplies. They sustained 134–138 GB/s against 146 GB/s in the original sequential-read test. Small graph operations consume additional time. The project uses the local Inkling-enabled llama.cpp build and separately obtained GGUF weights. [CPU trace](benchmarks/barrier/README.md) · [Build instructions](TUNING.md)
 
 ```bash
 ./run-inkling --fast "On the library shelf,"
+./run-inkling --fast --serve
 ```
 
-Use `./run-inkling "On the library shelf,"` for the optimized backend at the original cap, `--baseline` for the original backend, or `./run-inkling --fast --serve` for repeated requests to a loaded model. The launcher uses offline raw text completion, 12 workers pinned to cores 6–17, a 2,048-token context, and CPU execution for all model layers. [Launcher](run-inkling) · [Build, server, and benchmark commands](TUNING.md)
+`--fast` uses the original Q4_K_M model on AC and Balanced. `--fast-down5` selects the optional Q5_0 expert-down copy. Omitting the flags uses the tuned backend at cap 560. `--baseline` uses the original CPU backend. The server listens on loopback port 8092. Both fast paths start at cap 640 and drop to 560 for the rest of the session when a CPU sensor reaches 78°C. The workload stop remains 90°C. [Guard validation](benchmarks/thermal/README.md)
 
-The worker trace led to an exact-output scheduling experiment. Grouping 2,324 small operations into 1,058 serial stretches removed 1,266 synchronization points and ran slightly slower on all three prompts. Parallel arithmetic fusion plus a different row assignment for the F32 loop controllers gave a 0.53% median gain in six trials with mixed results by prompt. These variants are available in a separate experimental CPU backend. [Worker trace](benchmarks/barrier/README.md) · [Scheduling experiments and reproduction](benchmarks/small-nodes/README.md)
+## What we tried and what worked
 
-## Setup and CPU tuning
+Rates below measure generated tokens per second unless the row specifies first-text latency. Each comparison uses its own control. Output matches refer to the tested completions.
 
-1. **Established a local comparison.** Collected the model and launcher in the project directory. The Q4_K_M GGUF is 17,478,087,296 bytes. Three early Inkling runs generated 25.83–26.12 tokens/s. Three saved Qwen4 controls on this laptop generated 30.49–32.82 tokens/s. These are output rates for two different models. [Original timing lines](generation-timings.txt)
-2. **Tested core counts, packing, and runtimes.** The 12-worker control reached 26.06 tokens/s. Trials with 6, 8, 13, or all 18 cores reached 17.81–21.25 tokens/s. Removing the CPU cap yielded 25.93 tokens/s in one completed run. Full weight repacking failed at runtime. Selective packing reached 25.12–25.81 tokens/s and changed some continuations. The native and Snapdragon CPU runtime trials reached 25.08 and 25.87 tokens/s. The launcher kept the 12-worker configuration and disabled repacking. [Configuration sweep, including prompt rates and output excerpts](inkling-benchmarks.csv)
-3. **Profiled generation and built a project-local backend.** Expert matrix multiplication and the vocabulary projection accounted for much of each decode step. A prototype changing expert-row scheduling and Q4_K accumulation ran at 26.17 tokens/s against a 26.37 control. The retained patch divides single-row activation operations of at least 1,024 elements among the workers. This reached 27.44 tokens/s at the original cap in the initial prose test. The build script recompiles the affected source and links a project-local library using the existing pinned llama.cpp build at `~/local-ai/qwen4-cpu/llama-tuned`. [Patch](patches/wide-unary.patch) · [Build script and pinned revision](benchmarks/build-backend.py)
-4. **Checked the approved cap increase.** The default scheduler utilization cap is 560 on a 0–1024 scale. Fast mode selects 640 and requires Balanced and external power. Two rounds of greedy prose, code, and science completions gave the 5.5% median improvement above. The best individual fast run reached 28.84 tokens/s. Longer, sustained generation remains unmeasured. [Per-run rates, hashes, and temperatures](benchmarks/speed-results.csv) · [Comparison harness](benchmarks/compare.py)
-5. **Measured prompt reuse.** With the loopback server already loaded on port 8092, the first text arrived after 4.53 s for a fresh 384-token prompt and after 0.11 s on its repeat. The server reused 380 prompt tokens. Both responses produced the same 16 tokens at about 26.3 tokens/s. This improvement applies to time to first text when a prefix can be reused. [Server measurements](benchmarks/runs/20261212T025252Z-warm-server/measurements.json)
+| Experiment | Measured result | Output matched? | Decision |
+|---|---|---|---|
+| Core counts, CPU runtimes, uncapping, polling and weight packing | 12-core control 26.06. Other core counts 17.81–21.25. Alternate runtimes and selective packing 25.08–25.87. Full repack failed. | Mixed or unverified | Keep cores 6–17 and ordinary weight storage. [Sweep](inkling-benchmarks.csv) |
+| Wide single-row CPU activations and cap 640 | Median 25.84 → **27.25** (+5.5%). Earlier expert-row/dot changes gave 26.17 vs 26.37. | Fast mode matched all six pairs | Ship the wide activation patch. [CPU trials](benchmarks/speed-results.csv) |
+| Warm server with prompt reuse | **4.53 → 0.11 s** to first text, 380 tokens reused | Yes | Use for repeated prefixes. [Measurements](benchmarks/runs/20261212T025252Z-warm-server/measurements.json) |
+| Barrier tracing, grouping small nodes, fusion and controller row splitting | Grouping was neutral or slower. Combined fusion and row splitting gained 0.53% median. | Greedy text matched | Keep as experiments. [Scheduling results](benchmarks/small-nodes/README.md) |
+| Q5_0 expert-down weights | Median **28.65 → 29.39** (+2.6%). Two short perplexity samples nearly tied. | 2 of 3 prompts | Offer `--fast-down5`. [Quality and speed](benchmarks/ceiling/README.md) |
+| Huge pages and anonymous loading | 28.70 default vs 28.24–28.91 | Not independently audited here | Keep default mmap. [Memory trials](benchmarks/ceiling/README.md) |
+| N-gram lookup and one-loop speculative decoding | N-gram roughly tied. One-loop draft fell to 10.47 prose and 18.99 code. | N-gram both, draft code only | Keep ordinary decoding. [Speculation](benchmarks/ceiling/README.md) |
+| Stock Vulkan, Hexagon and combined offload | Stock GPU up to 21.58. NPU dense 5.36. GPU + NPU 4.42–4.67. NPU prefill produced repeated characters. | NPU and combined runs diverged | Keep CPU inference. [Device sweep](inkling-benchmarks.csv) |
+| Adreno output head and parallel experts | CPU + GPU streamed 190 GB/s. Split head 23–24 vs 28–29 on CPU. Split experts 13–14 vs 27–29. | Head both, experts 2 of 3 | Keep both prototypes experimental. [Head](TUNING.md#adreno-x2-90-output-projection) · [Experts](benchmarks/engines/README.md) |
+| GPU prompt processing and CPU handoff | CPU first text 4.52 / 12.14 / 28.26 s at 384 / 1,024 / 2,048 tokens. Both Vulkan paths were slower at every length. | All completed pairs | Keep CPU prompt processing. [Prompt trials](benchmarks/engines/README.md) |
+| KleidiAI and packed Q4_0 experts | No compatible Q4_K KleidiAI kernel. CPU-packed Q4_0 shortened warm first-text time 7–10%. Perplexity rose on both samples. | Three short notebook continuations | Document only. [Kernels and quality](benchmarks/engines/README.md) |
 
-## GPU and NPU experiments
-
-| Configuration | Observed generation | Finding |
-| --- | ---: | --- |
-| Stock Vulkan, full GPU offload | 13.48 tokens/s | On the 693-token prompt, GPU generation was 12.14 tokens/s and CPU generation was 22.51. |
-| Stock Vulkan, partial offload | Up to 21.58 tokens/s | Moving the output projection to the GPU was the fastest stock GPU configuration tested. The CPU control was about 26 tokens/s. |
-| Hexagon NPU, dense operations | 5.36 tokens/s | The short completion ran, with a different continuation from the control. |
-| NPU prompt processing, CPU generation | 25.84 tokens/s on the short prompt | Output degenerated into repeated `G` characters on both short and long prompts. |
-| GPU and NPU together | 4.42–4.67 tokens/s | The longer-prompt run produced a garbled continuation. |
-| Custom Adreno kernel, CPU/GPU split | 23.39 prose and 24.24 code tokens/s | Matched CPU controls reached 28.93 and 28.51 respectively. Generated text matched byte for byte on both prompts. |
-
-The stock tests used different prompt and output lengths across experiments. The configuration CSV records both lengths, prompt-processing rate, generation rate, and an output excerpt for each trial. NPU testing used temporary access to `/dev/fastrpc-cdsp` and `/dev/dma_heap/system`. After testing, both devices were verified as owned by `root:root` with mode `0600` and no user-specific ACL. [Stock accelerator results](inkling-benchmarks.csv)
-
-The custom Vulkan shader reads Inkling's Q6_K output weights and scores 201,024 vocabulary entries from 2,304 inputs. With weights resident, the full projection took a median **5.84 ms on GPU** including submission and readback and **4.90 ms on CPU**. The relative RMS difference in scores was 1.07 × 10⁻⁷ on the test input. In real completions, the GPU computed 67,008 rows while eleven CPU workers computed the rest. This split was slower on both tested prompts, so the shader remains a reproducible experiment. [Shader, model hook, and test runner](benchmarks/adreno) · [Matched completion results and reproduction commands](TUNING.md#adreno-x2-90-output-projection)
-
-## Concurrent accelerator and prompt benchmarks
-
-CPU cores 6–17 and Adreno sustained **190 GB/s** together. Splitting the routed experts between them delivered **13.07–14.31 tokens/s**, compared with **26.51–28.72** on CPU alone. The CPU also delivered first text sooner at 384, 1,024 and 2,048 prompt tokens. A separate Q4_0 experiment with CPU-packed experts shortened warm first-text time by 7–10% and slightly increased perplexity on both test excerpts. Use the CPU launcher for the original model. [Four-phase report, timings, hashes and reproduction commands](benchmarks/engines/README.md)
-
-## Reset, temperatures, and fan controls
-
-The laptop reset abruptly during an earlier uncapped test on external power. The cause is unresolved. The CPU thermal zone inspected on this machine reported a **95°C passive trip** and a **115°C critical trip**. Those readings describe the configured Linux trip points. The project kept the system settings and implemented a **90°C workload cutoff** in the launcher. The fan interface exposed two speed readings and no manual speed control. Fan control stayed with the firmware.
-
-The guard polls about every 0.2 s, flushes temperature and CPU-clock samples to disk, and terminates the benchmark process group at the cutoff. Fast mode also checks external power. The Adreno completion tests monitored GPU and CPU sensors together. The highest sample in the back-to-back CPU comparisons was **88.8°C**. The highest across the four custom GPU comparison runs was **73.3°C**. A polling guard depends on the OS remaining responsive, and the runs establish short-completion performance only. [Guard](benchmarks/guard.py) · [Guard tests](benchmarks/test_guard.py) · [Per-run logs and generated text](benchmarks/runs)
-
-## Repository and local dependencies
-
-The project uses a local Git repository on `main`. Source, scripts, measurements, and these notes belong in version control. The GGUF weights and compiled `runtime/` library are ignored. Rebuilding on this laptop uses the existing local llama.cpp checkout and build products. The Adreno experiment additionally uses the Vulkan headers and local host helper identified in its test script. Benchmark directory names use UTC. [Ignore rules](.gitignore) · [CPU build](benchmarks/build-backend.py) · [Adreno build](benchmarks/adreno/test-head)
+For substantially higher generation speed, lower-bit experts would reduce bytes read per token at a potential quality cost. A smaller model would also reduce the weight traffic. Neither option was tested in this wrap-up.

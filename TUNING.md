@@ -32,7 +32,7 @@ From this folder, the ordinary command uses the optimized CPU backend with the o
 ./run-inkling --baseline "On the library shelf,"
 ```
 
-All modes monitor the CPU sensors, save temperature and clock samples under `benchmarks/temperatures/`, and stop the workload if a reading reaches 90°C. Fast mode also stops if external power is disconnected. The polling guard can only act on temperatures Linux reports while the system is responsive. The earlier abrupt reboot still has an unknown cause.
+All modes monitor the CPU sensors, save temperature and clock samples under `benchmarks/temperatures/`, and stop the workload if a reading reaches 90°C. Both fast modes request a 50 ms polling interval. At 78°C they lower the CPU cap from 640 to 560 for the rest of the session. They also stop if external power disconnects. [Long-prompt validation](benchmarks/thermal/README.md) The polling guard can only act on temperatures Linux reports while the system is responsive. The earlier abrupt reboot still has an unknown cause.
 
 ## Reusing a prompt
 

@@ -38,6 +38,39 @@ class GuardTest(unittest.TestCase):
         with log.open() as f:
             self.assertEqual(float(list(csv.DictReader(f))[-1]["peak_cpu_c"]), 90.0)
 
+    def test_fast_guard_lowers_existing_workers_and_keeps_the_cap_after_cooling(self):
+        # Read the actual per-thread kernel clamp from both the main and worker threads.
+        script = """
+from pathlib import Path
+import sys, threading, time
+sensor = Path(sys.argv[1])
+def cap():
+    return int(next(line.split(':')[1] for line in Path('/proc/thread-self/sched').read_text().splitlines()
+                    if line.startswith('uclamp.max ')))
+ready, done = threading.Event(), threading.Event()
+def worker():
+    ready.set()
+    done.wait()
+    Path(sys.argv[2]).write_text(str(cap()))
+t = threading.Thread(target=worker)
+t.start()
+ready.wait()
+sensor.write_text('80000')
+for _ in range(100):
+    if cap() == 560: break
+    time.sleep(.02)
+sensor.write_text('65000')
+time.sleep(.15)
+done.set()
+t.join()
+assert cap() == 560
+"""
+        worker_cap = self.root / "worker"
+        command = [sys.executable, "-c", script, str(self.temp), str(worker_cap)]
+        with patch.object(guard, "ac_online", return_value=True):
+            self.assertEqual(guard.run(self.root / "fast.csv", command, fast_thermal=True), 0)
+        self.assertEqual(worker_cap.read_text(), "560")
+
     def test_starts_only_with_valid_sensors_and_required_power(self):
         marker = self.root / "started"
         command = ["touch", str(marker)]

@@ -37,7 +37,7 @@ if [[ $mode == fast ]]; then
         exit 2
     fi
     cap=640
-    guard+=(--require-ac)
+    guard+=(--fast-thermal)
 fi
 export LD_LIBRARY_PATH="$libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 common=(-m "$model" --offline --device none -ngl 0 --no-repack
@@ -49,5 +49,5 @@ else
     cmd=("$completion" "${common[@]}" -n 160 --no-conversation --perf -p "$1")
 fi
 mkdir -p "$project/benchmarks/temperatures"
-exec python3 "$project/benchmarks/guard.py" "${guard[@]}" "$project/benchmarks/temperatures" \
-    uclampset -m 0 -M "$cap" taskset -c 6-17 "${cmd[@]}"
+exec uclampset -m 0 -M "$cap" python3 "$project/benchmarks/guard.py" "${guard[@]}" "$project/benchmarks/temperatures" \
+    taskset -c 6-17 "${cmd[@]}"
