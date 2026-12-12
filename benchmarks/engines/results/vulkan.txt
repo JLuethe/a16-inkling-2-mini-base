@@ -1,0 +1,1 @@
+ggml_vulkan: 0 = Adreno (TM) X2-90 (turnip Mesa driver) | uma: 1 | rebar: 1 | fp16: 1 | bf16: 0 | fp4: 0 | warp size: 64 | shared memory: 32768 | int dot: 0 | matrix cores: none

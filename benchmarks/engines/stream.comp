@@ -1,0 +1,19 @@
+#version 450
+layout(local_size_x=LANES) in;
+#if WIDTH == 4
+#define T uvec4
+#else
+#define T uint
+#endif
+layout(std430,binding=0) readonly buffer Input { T data[]; };
+layout(std430,binding=2) writeonly buffer Result { uint sums[]; };
+void main() {
+    uint start = gl_WorkGroupID.x * LANES * LOADS + gl_LocalInvocationID.x;
+    T sum = T(0);
+    for (uint j=0; j<LOADS; ++j) sum += data[start + LANES*j];
+#if WIDTH == 4
+    sums[gl_GlobalInvocationID.x] = sum.x+sum.y+sum.z+sum.w;
+#else
+    sums[gl_GlobalInvocationID.x] = sum;
+#endif
+}

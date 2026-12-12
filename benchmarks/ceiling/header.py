@@ -61,7 +61,7 @@ def target(tensor, dtype):
     return "q5_0" if tensor.endswith(".ffn_down_exps.weight") and dtype == "q8_0" else dtype
 
 
-def verify(original, candidate, metadata, tensors):
+def verify(original, candidate, metadata, tensors, convert=target):
     new_metadata, new_tensors = read_header(candidate)
     if metadata != new_metadata or tensors.keys() != new_tensors.keys():
         raise ValueError("model architecture or tensor names changed")
@@ -69,7 +69,7 @@ def verify(original, candidate, metadata, tensors):
     with original.open("rb") as a, candidate.open("rb") as b:
         for tensor, (dtype, dims, length, start) in tensors.items():
             new_type, new_dims, new_length, new_start = new_tensors[tensor]
-            if new_type != target(tensor, dtype) or dims != new_dims:
+            if new_type != convert(tensor, dtype) or dims != new_dims:
                 raise ValueError(f"unexpected type or shape for {tensor}")
             if new_type != dtype:
                 changed += 1

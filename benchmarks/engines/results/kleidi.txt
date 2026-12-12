@@ -1,0 +1,6 @@
+kleidiai: primary q4 kernel feature I8MM
+kleidiai: primary q8 kernel feature SME
+kleidiai: no compatible q4_k kernels found for CPU features mask 107
+kleidiai: primary f32 kernel feature SME
+kleidiai: SME enabled (runtime-detected SME thread cap=3)
+$HOME/local-ai/qwen4-cpu/llama-tuned/ggml/src/ggml-backend.cpp:1725: GGML_ASSERT(*cur_backend_id != -1) failed

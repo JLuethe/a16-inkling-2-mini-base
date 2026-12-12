@@ -35,6 +35,10 @@ The stock tests used different prompt and output lengths across experiments. The
 
 The custom Vulkan shader reads Inkling's Q6_K output weights and scores 201,024 vocabulary entries from 2,304 inputs. With weights resident, the full projection took a median **5.84 ms on GPU** including submission and readback and **4.90 ms on CPU**. The relative RMS difference in scores was 1.07 × 10⁻⁷ on the test input. In real completions, the GPU computed 67,008 rows while eleven CPU workers computed the rest. This split was slower on both tested prompts, so the shader remains a reproducible experiment. [Shader, model hook, and test runner](benchmarks/adreno) · [Matched completion results and reproduction commands](TUNING.md#adreno-x2-90-output-projection)
 
+## Concurrent accelerator and prompt benchmarks
+
+CPU cores 6–17 and Adreno sustained **190 GB/s** together. Splitting the routed experts between them delivered **13.07–14.31 tokens/s**, compared with **26.51–28.72** on CPU alone. The CPU also delivered first text sooner at 384, 1,024 and 2,048 prompt tokens. A separate Q4_0 experiment with CPU-packed experts shortened warm first-text time by 7–10% and slightly increased perplexity on both test excerpts. Use the CPU launcher for the original model. [Four-phase report, timings, hashes and reproduction commands](benchmarks/engines/README.md)
+
 ## Reset, temperatures, and fan controls
 
 The laptop reset abruptly during an earlier uncapped test on external power. The cause is unresolved. The CPU thermal zone inspected on this machine reported a **95°C passive trip** and a **115°C critical trip**. Those readings describe the configured Linux trip points. The project kept the system settings and implemented a **90°C workload cutoff** in the launcher. The fan interface exposed two speed readings and no manual speed control. Fan control stayed with the firmware.

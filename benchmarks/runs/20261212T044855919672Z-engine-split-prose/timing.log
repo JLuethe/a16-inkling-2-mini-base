@@ -1,0 +1,29 @@
+warning: no usable GPU found, --gpu-layers option will be ignored
+warning: one possible reason is that llama.cpp was compiled without GPU support
+warning: consult docs/build.md for compilation instructions
+0.00.001.561 I llama_completion: llama backend init
+0.00.001.568 I llama_completion: load the model and apply lora adapter, if any
+0.00.657.882 I cmn          init: llama threadpool init, n_threads = 12
+Adreno experts 0..65 resident across 24 physical layers
+0.04.639.822 I 
+0.04.639.885 I system_info: n_threads = 12 (n_threads_batch = 12) / 18 | CPU : NEON = 1 | ARM_FMA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | KLEIDIAI = 1 | REPACK = 1 | 
+0.04.639.885 I 
+0.04.640.021 I sampler seed: 4294967295
+0.04.640.027 I sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 40, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+0.04.640.030 I sampler chain: logits -> logit-bias -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+0.04.640.031 I generate: n_ctx = 2048, n_batch = 2048, n_predict = 32, n_keep = 0
+0.04.640.031 I 
+0.07.126.171 I common_perf_print:    sampling time =       6.06 ms
+0.07.126.172 I common_perf_print:    samplers time =       2.50 ms /    53 tokens
+0.07.126.175 I common_perf_print:        load time =    4380.94 ms
+0.07.126.176 I common_perf_print: prompt eval time =     312.37 ms /    21 tokens (   14.87 ms per token,    67.23 tokens per second)
+0.07.126.177 I common_perf_print:        eval time =    2166.58 ms /    31 runs   (   69.89 ms per token,    14.31 tokens per second)
+0.07.126.177 I common_perf_print:       total time =    2486.35 ms /    52 tokens
+0.07.126.275 I common_perf_print: unaccounted time =       1.35 ms /   0.1 %      (total - sampling - prompt eval - eval) / (total)
+0.07.126.277 I common_perf_print:    graphs reused =         30
+0.07.126.277 I common_perf_print:   graph reallocs =          0    /     0        (same size) / (changed size)
+expert GPU submissions=1536

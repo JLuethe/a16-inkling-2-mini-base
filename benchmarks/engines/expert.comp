@@ -1,0 +1,60 @@
+#version 450
+layout(local_size_x=64) in;
+layout(binding=0,std430) readonly buffer Weights { uint w[]; };
+// CPU writes expert IDs and GGML Q8_K input unpacked as signed integers with one scale per block.
+layout(binding=1,std430) readonly buffer Input { int ids[8]; float inputScale[9]; int x[2304]; };
+layout(binding=2,std430) buffer Scratch { float gateUp[18432]; int aq[9216]; float ad[288]; float result[18432]; };
+layout(push_constant) uniform Params { uint stage,downOffset,downType; };
+shared float terms[64];
+uint byteAt(uint pos){return bitfieldExtract(w[pos/4],int(pos%4)*8,8);}
+float halfAt(uint pos){vec2 h=unpackHalf2x16(w[pos/4]);return (pos&2)==0?h.x:h.y;}
+int signedByte(uint pos){return bitfieldExtract(int(w[pos/4]),int(pos%4)*8,8);}
+void main(){
+    uint row=gl_WorkGroupID.x,slot=gl_WorkGroupID.y,lane=gl_LocalInvocationID.x;
+    int expert=ids[slot];if(expert>=66)return;
+    if(stage==1){
+        // One group quantizes one 32-element block after Inkling's gate function.
+        uint i=row*32+lane,at=slot*2304+i;
+        float v=0;
+        if(lane<32){
+            float g=gateUp[at],u=gateUp[at+1152];
+            v=(4.0*tanh(g*.25))*(1.0/(1.0+exp(-g)))*(25.0*tanh(u*.04));
+        }
+        terms[lane]=abs(v);barrier();
+        for(uint s=16;s>0;s/=2){if(lane<s)terms[lane]=max(terms[lane],terms[lane+s]);barrier();}
+        float d=terms[0]/127.0;
+        if(lane<32)aq[slot*1152+i]=d==0.0?0:int(roundEven(v*(1.0/d)));
+        if(lane==0)ad[slot*36+row]=unpackHalf2x16(packHalf2x16(vec2(d,0))).x;
+        return;
+    }
+    float sum=0;
+    if(stage==0){
+        uint base=(uint(expert)*2304+row)*1296;
+        for(uint group=lane;group<72;group+=64){
+            uint b=group/8,j=group%8,off=base+b*144,sc=off+4;
+            uint scale=j<4?(byteAt(sc+j)&63):((byteAt(sc+j+4)&15)|((byteAt(sc+j-4)>>6)<<4));
+            uint mn=j<4?(byteAt(sc+j+4)&63):((byteAt(sc+j+4)>>4)|((byteAt(sc+j)>>6)<<4));
+            int dotq=0,sx=0;
+            for(uint k=0;k<32;k++){int a=x[group*32+k];uint q=byteAt(off+16+j/2*32+k);dotq+=a*int((q>>(4*(j%2)))&15);sx+=a;}
+            sum+=inputScale[b]*(halfAt(off)*float(int(scale)*dotq)-halfAt(off+2)*float(int(mn)*sx));
+        }
+    } else if(lane<36) {
+        bool q8=downType==8;
+        uint off=downOffset+((uint(expert)*2304+row)*36+lane)*(q8?34:22);
+        int dotq=0;
+        for(uint k=0;k<32;k++){
+            int q;
+            if(q8)q=signedByte(off+2+k);
+            else{
+                uint low=(byteAt(off+6+k%16)>>(4*(k/16)))&15;
+                uint high=(byteAt(off+2+k/8)>>(k%8))&1;
+                q=int(low+16*high)-16;
+            }
+            dotq+=q*aq[slot*1152+lane*32+k];
+        }
+        sum=halfAt(off)*ad[slot*36+lane]*float(dotq);
+    }
+    terms[lane]=sum;barrier();
+    for(uint s=32;s>0;s/=2){if(lane<s)terms[lane]+=terms[lane+s];barrier();}
+    if(lane==0){if(stage==0)gateUp[slot*2304+row]=terms[0];else result[slot*2304+row]=terms[0];}
+}

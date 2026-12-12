@@ -1,0 +1,7 @@
+/dev/fastrpc-cdsp root root 0o600
+/dev/dma_heap/system root root 0o600
+clinfo: None
+/etc/OpenCL/vendors []
+/usr/share/OpenCL/vendors []
+default clGetPlatformIDs status=-1001 platforms=0
+Rusticl freedreno clGetPlatformIDs status=-1001 platforms=0
