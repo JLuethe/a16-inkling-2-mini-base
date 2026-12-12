@@ -1,4 +1,5 @@
 """Rebuild the project-local CPU backend from the existing pinned llama.cpp build."""
+import argparse
 import json
 import os
 from pathlib import Path
@@ -12,31 +13,40 @@ BUILD = SOURCE / "build"
 ORIGINAL = SOURCE / "ggml/src/ggml-cpu/unary-ops.cpp"
 REVISION = "59b716523f1ba73be12a9f0f51eb4c072b7fa523"
 
+def compile_patched(entries, objects, work, original, patch):
+    patched = work / original.name
+    subprocess.run(["patch", "--batch", "--fuzz=0", "-o", patched, original, ROOT / "patches" / patch], check=True)
+    entry = next(e for e in entries if Path(e["file"]) == original)
+    cmd = shlex.split(entry["command"])
+    index = cmd.index("-o") + 1
+    old_object = cmd[index]
+    cmd[index] = str(work / (original.name + ".o"))
+    cmd[cmd.index(str(original))] = str(patched)
+    subprocess.run(cmd + ["-I" + str(original.parent)], cwd=BUILD, check=True)
+    objects[objects.index(old_object)] = cmd[index]
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--group-small", action="store_true", help="build the serial stretch experiment in runtime/grouped")
+    args = parser.parse_args()
     head = subprocess.check_output(["git", "-C", SOURCE, "rev-parse", "HEAD"], text=True).strip()
     if head != REVISION:
         raise SystemExit(f"This patch targets llama.cpp {REVISION}; found {head}")
     entries = json.loads((BUILD / "compile_commands.json").read_text())
-    entry = next(e for e in entries if Path(e["file"]) == ORIGINAL)
     target = "bin/libggml-cpu.so.1.1.1"
     link = next(line for line in (BUILD / "build.ninja").read_text().splitlines()
                 if line.startswith(f"build {target}: CXX_SHARED_LIBRARY_LINKER"))
     objects = shlex.split(link.partition(" |")[0])[3:]
     output_dir = ROOT / "runtime"
-    output_dir.mkdir(exist_ok=True)
+    if args.group_small:
+        output_dir = output_dir / "grouped"
+    output_dir.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(dir=output_dir) as temp:
         work = Path(temp)
-        patched = work / ORIGINAL.name
-        subprocess.run(["patch", "--batch", "--fuzz=0", "-o", patched, ORIGINAL,
-                        ROOT / "patches/wide-unary.patch"], check=True)
-        compile_cmd = shlex.split(entry["command"])
-        output_index = compile_cmd.index("-o") + 1
-        old_object = compile_cmd[output_index]
-        new_object = str(work / "unary-ops.o")
-        compile_cmd[output_index] = new_object
-        compile_cmd[compile_cmd.index(str(ORIGINAL))] = str(patched)
-        subprocess.run(compile_cmd + ["-I" + str(ORIGINAL.parent)], cwd=BUILD, check=True)
-        objects[objects.index(old_object)] = new_object
+        compile_patched(entries, objects, work, ORIGINAL, "wide-unary.patch")
+        if args.group_small:
+            compile_patched(entries, objects, work, ORIGINAL.with_name("ggml-cpu.c"), "group-small.patch")
         lib = work / "libggml-cpu.so.1"
         subprocess.run(["c++", "-shared", "-Wl,-soname,libggml-cpu.so.1",
                         "-Wl,-rpath," + str(BUILD / "bin"), "-o", lib, *objects,

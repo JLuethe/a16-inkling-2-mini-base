@@ -10,6 +10,8 @@ A follow-up on the same laptop changed twelve Q8_0 expert tensors to Q5_0. In si
 
 Use `./run-inkling "On the library shelf,"` for the optimized backend at the original cap, `--baseline` for the original backend, or `./run-inkling --fast --serve` for repeated requests to a loaded model. The launcher uses offline raw text completion, 12 workers pinned to cores 6–17, a 2,048-token context, and CPU execution for all model layers. [Launcher](run-inkling) · [Build, server, and benchmark commands](TUNING.md)
 
+The worker trace led to an exact-output scheduling experiment. Grouping 2,324 small operations into 1,058 serial stretches removed 1,266 synchronization points and ran slightly slower on all three prompts. Parallel arithmetic fusion plus a different row assignment for the F32 loop controllers gave a 0.53% median gain in six trials with mixed results by prompt. These variants are available in a separate experimental CPU backend. [Worker trace](benchmarks/barrier/README.md) · [Scheduling experiments and reproduction](benchmarks/small-nodes/README.md)
+
 ## Setup and CPU tuning
 
 1. **Established a local comparison.** Collected the model and launcher in the project directory. The Q4_K_M GGUF is 17,478,087,296 bytes. Three early Inkling runs generated 25.83–26.12 tokens/s. Three saved Qwen4 controls on this laptop generated 30.49–32.82 tokens/s. These are output rates for two different models. [Original timing lines](generation-timings.txt)

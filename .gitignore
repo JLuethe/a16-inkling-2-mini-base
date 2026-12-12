@@ -1,3 +1,4 @@
 *.gguf
 __pycache__/
 /runtime/
+/runtime-trace/

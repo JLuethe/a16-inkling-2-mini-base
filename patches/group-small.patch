@@ -1,0 +1,236 @@
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -3290,13 +3290,142 @@
+                 mul_w->ne[0]        == node->ne[0]   &&
+                 mul_w->nb[0]        == sizeof(float)) {
+ 
+-                ggml_compute_forward_rms_norm_mul_fused(params, node, mul_node);
++                // A null params query lets the idle workers skip the same fused node.
++                if (params != NULL) {
++                    ggml_compute_forward_rms_norm_mul_fused(params, node, mul_node);
++                }
+                 return 1;
+             }
+         }
+     }
+ 
+     return 0;
++}
++
++// Limit this experiment to Inkling's single-token embedding graph.
++static bool inkling_single_token(const struct ggml_cgraph * graph) {
++    for (int i = 0; i < graph->n_nodes; ++i) {
++        const struct ggml_tensor * node = graph->nodes[i];
++        if (node->op == GGML_OP_GET_ROWS) {
++            const struct ggml_tensor * weights = node->src[0];
++            return weights->ne[0] == 2304 && weights->ne[1] == 201024 &&
++                   strcmp(weights->name, "token_embd.weight") == 0 &&
++                   ggml_nelements(node->src[1]) == 1;
++        }
++    }
++    return false;
++}
++
++// Only kernels that need no internal team synchronization. Keep RMS_NORM
++// on the normal path in the broad experiment. The one-row variant handles its fusion explicitly.
++static bool inkling_small_node(const struct ggml_tensor * node, int limit, bool one_row) {
++    if (node->type != GGML_TYPE_F32 || ggml_nelements(node) > limit) {
++        return false;
++    }
++    if (one_row) {
++        if (ggml_nrows(node) != 1) {
++            return false;
++        }
++        switch (node->op) {
++            case GGML_OP_ADD:
++            case GGML_OP_SUB:
++            case GGML_OP_MUL:
++            case GGML_OP_DIV:
++            case GGML_OP_SCALE:
++            case GGML_OP_RMS_NORM:
++                return true;
++            default:
++                return false;
++        }
++    }
++    switch (node->op) {
++        case GGML_OP_ADD:
++        case GGML_OP_SUB:
++        case GGML_OP_MUL:
++        case GGML_OP_DIV:
++        case GGML_OP_SCALE:
++        case GGML_OP_CONCAT:
++        case GGML_OP_CONT:
++        case GGML_OP_CPY:
++        case GGML_OP_FILL:
++            return true;
++        default:
++            return false;
++    }
++}
++
++// The allocator may reuse an input for an output. Element-wise partitions
++// support exact in-place aliases, but a shifted overlap crosses partitions.
++static bool inkling_compatible_vector(const struct ggml_tensor * input, const struct ggml_tensor * dst) {
++    if (input->type != GGML_TYPE_F32 || !ggml_are_same_shape(input, dst) || !ggml_is_contiguous(input)) {
++        return false;
++    }
++    const uintptr_t a = (uintptr_t) input->data, b = (uintptr_t) dst->data;
++    return a == b || (a > b ? a - b : b - a) >= ggml_nbytes(dst);
++}
++
++// Preserve rounding at the original multiply/subtract or multiply/add boundary.
++__attribute__((optimize("fp-contract=off")))
++static bool inkling_fuse_pair(const struct ggml_cgraph * graph, int i, const struct ggml_compute_params * params) {
++    const struct ggml_tensor * first = graph->nodes[i];
++    if ((first->op != GGML_OP_ADD && first->op != GGML_OP_MUL) || i + 1 >= graph->n_nodes) {
++        return false;
++    }
++    struct ggml_tensor * dst = graph->nodes[i + 1];
++    const bool scale = first->op == GGML_OP_ADD && dst->op == GGML_OP_SCALE;
++    const bool gate = first->op == GGML_OP_MUL && (dst->op == GGML_OP_SUB || dst->op == GGML_OP_ADD)
++                      && dst->src[1] == first;
++    if ((!scale && !gate) || first->type != GGML_TYPE_F32 || dst->type != GGML_TYPE_F32 || ggml_nrows(dst) != 1 ||
++            dst->ne[0] < 64 || dst->ne[0] > 4096 || !ggml_is_contiguous(dst)) {
++        return false;
++    }
++    const enum ggml_op ops[] = { first->op, dst->op };
++    if (!ggml_can_fuse(graph, i, ops, 2) || !inkling_compatible_vector(first->src[0], dst) ||
++            !inkling_compatible_vector(first->src[1], dst) || (gate && !inkling_compatible_vector(dst->src[0], dst))) {
++        return false;
++    }
++    float factors[2];
++    if (scale) {
++        memcpy(factors, dst->op_params, sizeof(factors));
++        if (factors[1] != 0.0f) {
++            return false;
++        }
++    }
++    const float * a = first->src[0]->data;
++    const float * b = first->src[1]->data;
++    float * out = dst->data;
++    const int64_t begin = dst->ne[0] * params->ith / params->nth;
++    const int64_t end = dst->ne[0] * (params->ith + 1) / params->nth;
++    if (scale) {
++        for (int64_t j = begin; j < end; j++) out[j] = (a[j] + b[j]) * factors[0];
++    } else {
++        const float * c = dst->src[0]->data;
++        if (dst->op == GGML_OP_SUB) {
++            for (int64_t j = begin; j < end; j++) out[j] = c[j] - a[j] * b[j];
++        } else {
++            for (int64_t j = begin; j < end; j++) out[j] = c[j] + a[j] * b[j];
++        }
++    }
++    return true;
++}
++
++// In a one-token F32 controller projection the activation already has the
++// dot kernel's native type. Each worker owns whole output rows, with no
++// shared quantization buffer or dynamic chunk counter to initialize.
++static bool inkling_controller_rows(const struct ggml_compute_params * params, struct ggml_tensor * dst) {
++    if (dst->op != GGML_OP_MUL_MAT) return false;
++    const struct ggml_tensor * w = dst->src[0], * x = dst->src[1];
++    if (w->type != GGML_TYPE_F32 || x->type != GGML_TYPE_F32 || dst->type != GGML_TYPE_F32 ||
++            !((w->ne[0] == 4608 && w->ne[1] == 64) || (w->ne[0] == 64 && w->ne[1] == 2304)) ||
++            ggml_nrows(w) != w->ne[1] || ggml_nrows(x) != 1 || ggml_nrows(dst) != 1 ||
++            !ggml_is_contiguous(w) || !ggml_is_contiguous(x) || !ggml_is_contiguous(dst) ||
++            dst->src[2] || !strstr(w->name, ".loop_") || !strstr(w->name, "_ctrl_")) {
++        return false;
++    }
++    const int64_t begin = w->ne[1] * params->ith / params->nth;
++    const int64_t end = w->ne[1] * (params->ith + 1) / params->nth;
++    ggml_compute_forward_mul_mat_one_chunk(params, dst, GGML_TYPE_F32, 1, begin, end, 0, 1);
++    return true;
+ }
+ 
+ static thread_ret_t ggml_graph_compute_thread(void * data) {
+@@ -3327,6 +3456,23 @@
+     GGML_PRINT_DEBUG("thread #%d compute-start cplan %p last-graph %d\n", state->ith, (const void *)cplan, state->last_graph);
+ #endif
+ 
++    // Opt-in benchmark modes. A zero limit runs the ordinary executor.
++    const char * setting = getenv("INKLING_GROUP_LIMIT");
++    long requested = setting != NULL ? strtol(setting, NULL, 10) : 0;
++    int limit = requested > 0 && requested <= 8192 ? (int) requested : 0;
++    const bool one_row = getenv("INKLING_GROUP_ONE_ROW") != NULL;
++    bool pairs = getenv("INKLING_FUSE_PAIRS") != NULL;
++    bool controllers = getenv("INKLING_SPLIT_CTRL") != NULL;
++    if ((limit > 0 || pairs || controllers) &&
++            (params.nth == 1 || cplan->use_ref || cplan->abort_callback || !inkling_single_token(cgraph))) {
++        limit = 0;
++        pairs = controllers = false;
++    }
++    bool pending = false;
++    struct ggml_compute_params serial = params;
++    serial.nth = 1;
++    int small_nodes = 0, stretches = 0, fused_pairs = 0, row_splits = 0;
++
+     for (int node_n = 0; node_n < cgraph->n_nodes && atomic_load_explicit(&tp->abort, memory_order_relaxed) != node_n; node_n++) {
+         struct ggml_tensor * node = cgraph->nodes[node_n];
+ 
+@@ -3339,13 +3485,47 @@
+             continue;
+         }
+ 
++        if (limit && inkling_small_node(node, limit, one_row)) {
++            int skipped = 0;
++            if (node->op == GGML_OP_RMS_NORM) {
++                skipped = ggml_cpu_try_fuse_ops(cgraph, node_n, state->ith == 0 ? &serial : NULL, cplan);
++            }
++            if (state->ith == 0) {
++                if (!skipped) {
++                    ggml_compute_forward(&serial, node);
++                }
++                small_nodes++;
++                if (!pending) {
++                    stretches++;
++                }
++            }
++            pending = true;
++            node_n += skipped;
++            continue;
++        }
++
++        if (pending) {
++            // Publish every output in the run before any parallel consumer.
++            ggml_barrier(tp);
++            pending = false;
++        }
++
+         // TODO: move fused-op detection into ggml_graph_plan so fusion decisions are made once at planning time
+         // Try fused ops, fall back to normal compute
+-        const int n_fused = ggml_cpu_try_fuse_ops(cgraph, node_n, &params, cplan);
++        int n_fused = pairs && !ggml_cpu_disable_fusion && inkling_fuse_pair(cgraph, node_n, &params);
++        if (n_fused) {
++            fused_pairs++;
++        } else {
++            n_fused = ggml_cpu_try_fuse_ops(cgraph, node_n, &params, cplan);
++        }
+         if (n_fused > 0) {
+             node_n += n_fused;
+         } else {
+-            ggml_compute_forward(&params, node);
++            if (controllers && inkling_controller_rows(&params, node)) {
++                row_splits++;
++            } else {
++                ggml_compute_forward(&params, node);
++            }
+         }
+ 
+         if (state->ith == 0 && cplan->abort_callback &&
+@@ -3365,7 +3545,15 @@
+     GGML_PRINT_DEBUG("thread #%d compute-done cplan %p last-graph %d\n", state->ith, (const void *)cplan, state->last_graph);
+ #endif
+ 
++    // The graph's final barrier also publishes a trailing serial stretch.
+     ggml_barrier(state->threadpool);
++    if (state->ith == 0 && (small_nodes || fused_pairs || row_splits) && getenv("INKLING_GROUP_REPORT")) {
++        static atomic_bool reported = false;
++        if (!atomic_exchange_explicit(&reported, true, memory_order_relaxed)) {
++            fprintf(stderr, "inkling small nodes: %d nodes, %d stretches, limit %d; %d fused pairs, %d controller splits\n",
++                    small_nodes, stretches, limit, fused_pairs, row_splits);
++        }
++    }
+ 
+ #ifdef GGML_USE_CPU_RISCV64_SPACEMIT
+     ggml_backend_cpu_riscv64_spacemit_clear_numa_thread_affinity_threaded(state->ith);

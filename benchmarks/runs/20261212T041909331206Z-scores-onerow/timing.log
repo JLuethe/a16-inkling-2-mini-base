@@ -1,0 +1,59 @@
+warning: no usable GPU found, --gpu-layers option will be ignored
+warning: one possible reason is that llama.cpp was compiled without GPU support
+warning: consult docs/build.md for compilation instructions
+0.00.001.750 I llama_completion: llama backend init
+0.00.001.756 I llama_completion: load the model and apply lora adapter, if any
+0.00.591.262 I cmn          init: llama threadpool init, n_threads = 12
+single-token logits 21b0b1ec3a6c11ad164eeeda88910c610a3d8bc657d84caa0034d37fea0210b5
+0.00.637.336 I 
+0.00.637.391 I system_info: n_threads = 12 (n_threads_batch = 12) / 18 | CPU : NEON = 1 | ARM_FMA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | KLEIDIAI = 1 | REPACK = 1 | 
+0.00.637.391 I 
+0.00.637.540 I sampler seed: 4294967295
+0.00.637.548 I sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 40, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+0.00.637.553 I sampler chain: logits -> logit-bias -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+0.00.637.553 I generate: n_ctx = 2048, n_batch = 2048, n_predict = 32, n_keep = 0
+0.00.637.553 I 
+single-token logits 7a68251c98d387fc4ac9a224f545e46950a2cb9a9afcd83514a36fd536a73167
+single-token logits edca27311368e2ebd5c15d1437bcb521c83333668401d20112de5106b4352402
+single-token logits 0107798ab7458b1856a66989f4775972b33b1366f7fac99095ac4a68584dc644
+single-token logits 51a732ed783b8bee89cba48fca5b24265a6508235e296d0e879857dba6e1f29b
+single-token logits 77fd1218556a342debbba03c51cdcf9de73fd05b10e96a0ecdfeb8a12b48179e
+single-token logits d9593a94c034b09f809696929c436129b9678283bb7df57dab21cb0ba211b22b
+single-token logits 06a456a16befb3c0355c81ceb7053c7f156d4bfb645285a920175a707f2fe45f
+single-token logits ba519ceb1f31f33519a6a7c11ba1ccc5fa670ec2e9fea90dfe1cff3d81b6c122
+single-token logits fbbd58654032cc042751a2ffd4cf33b4870831637cbecaef3c577f0c3073930d
+single-token logits 37352a1a86fbbe972b26e07659e43748e135c7ef6e65eb06200081ee4230320f
+single-token logits 2a1c82bd7e3c48980fbd68524fcc0388b079a1a60c7a88777f2a2c2360e892ca
+single-token logits fa3fc779d8cdcfb93bbd2c2035602a4eecea947af34cbce2356ddb2091c0bbe2
+single-token logits 44724d76d428544ac02bb818c79caa66bb25d607bc4fe12ed4c83febd54144a7
+single-token logits 0d1c95bc5a17cbc415c0175eb3d6b81c435dee569685d67a80989535e4490ddd
+single-token logits 5d67d838ef91a8bb85e2c21c86f8be5b215902d02907429a8a6e85fb4b546020
+single-token logits 784c5bb389afa772deb779cc13cdad5a024c5a8a87a3fc56b6b131bab0429119
+single-token logits 271665fc001bf2d3daca63a77c4d74bf83d76fabdec0b67f897b8584cfe0c63c
+single-token logits 5d40336ed7266bb80c000926a0d59c8f95b84e22dcad41479108ab5e02c76a0c
+single-token logits fd25cade28fd338b7c623ad18944612e4f04562eadde50060cf4ea3608df3fc2
+single-token logits c3dd1db169b7657f05356d1f6e51d6d608b389b91b37cba108d5d45e4bce5ab0
+single-token logits 1885a9de3e69b10bd95e0a793d405cd4a0706286a514b903c947027afceaaaa8
+single-token logits d53eee74dc181859a481efe7edad80670df4611198c506335e55ac4c1489ee24
+single-token logits 3a0629863bfe6f1d352f9d8c730e900e347b31c7eb0f78a7fda2192e27fea276
+single-token logits 96bc952ecb67f78c27ae980c6ef5813ee6638466dc2d92f6b1f6b55e01d9d918
+single-token logits 625eb00bb10b1108918e9b23b504696da2b3b7bbec572a36e7f1eff595390efd
+single-token logits 94bc9796f6824497cfd07836a5725f09215711d7f277cfb754bbfae1ba397d0c
+single-token logits 791a684ddc0ae32a7ce71fdd9b8625182cc21aad0c97a02d6f69fb18d8051343
+single-token logits d39f0c359ca23e19367a865c978135742be6831166afdfe40e5debacd5c3b3ee
+single-token logits 45f8aae8cb4fe3120a5fbfc8a72abe164fd9c8f75256f15758591d391bfa2518
+single-token logits e45ec6cf67878b46b1beaf7e17ad7b275f484ab5a867c9428a2f6d73cbb666f9
+single-token logits 0bf88be53b27abfeefc4cb9a607503dc3098c58504e664c9949dd7c81745c65e
+0.02.133.967 I common_perf_print:    sampling time =       6.02 ms
+0.02.133.967 I common_perf_print:    samplers time =       2.44 ms /    62 tokens
+0.02.133.970 I common_perf_print:        load time =     376.84 ms
+0.02.133.971 I common_perf_print: prompt eval time =     428.45 ms /    30 tokens (   14.28 ms per token,    70.02 tokens per second)
+0.02.133.972 I common_perf_print:        eval time =    1061.43 ms /    31 runs   (   34.24 ms per token,    29.21 tokens per second)
+0.02.133.972 I common_perf_print:       total time =    1496.64 ms /    61 tokens
+0.02.133.973 I common_perf_print: unaccounted time =       0.73 ms /   0.0 %      (total - sampling - prompt eval - eval) / (total)
+0.02.133.976 I common_perf_print:    graphs reused =         30
+0.02.133.976 I common_perf_print:   graph reallocs =          0    /     0        (same size) / (changed size)
