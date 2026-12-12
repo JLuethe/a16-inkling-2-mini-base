@@ -1,0 +1,23 @@
+Events disabled
+warning: no usable GPU found, --gpu-layers option will be ignored
+warning: one possible reason is that llama.cpp was compiled without GPU support
+warning: consult docs/build.md for compilation instructions
+0.00.002.650 I llama_completion: llama backend init
+0.00.002.657 I llama_completion: load the model and apply lora adapter, if any
+0.00.583.739 I cmn          init: llama threadpool init, n_threads = 12
+0.00.635.373 I 
+0.00.635.444 I system_info: n_threads = 12 (n_threads_batch = 12) / 18 | CPU : NEON = 1 | ARM_FMA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | KLEIDIAI = 1 | REPACK = 1 | 
+0.00.635.444 I 
+0.00.635.577 I sampler seed: 4294967295
+0.00.635.583 I sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 40, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+0.00.635.587 I sampler chain: logits -> logit-bias -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+0.00.635.588 I generate: n_ctx = 2048, n_batch = 2048, n_predict = 192, n_keep = 0
+0.00.635.588 I 
+Events enabled
+Events disabled
+[ perf record: Woken up 1 times to write data ]
+[ perf record: Captured and wrote 0.815 MB /tmp/inkling-ceiling/decode.perf (17675 samples) ]

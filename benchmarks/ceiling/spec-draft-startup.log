@@ -1,0 +1,13 @@
+warning: no usable GPU found, --gpu-layers option will be ignored
+warning: one possible reason is that llama.cpp was compiled without GPU support
+warning: consult docs/build.md for compilation instructions
+warning: no usable GPU found, --gpu-layers-draft option will be ignored
+warning: one possible reason is that llama.cpp was compiled without GPU support
+warning: consult docs/build.md for compilation instructions
+0.00.001.104 I srv  llama_server: initializing ...
+0.00.001.110 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.001.912 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.003.434 I srv    load_model: loading model '$HOME/Code/s16-inkling-2-mini-base/Inkling-2-Mini-Base-Q4_K_M.gguf'
+0.00.823.171 I cmn          init: llama threadpool init, n_threads = 12
+0.00.864.783 I common_speculative_init_result: loading draft model '$HOME/Code/s16-inkling-2-mini-base/tmpg2ux5oyy/loop1.gguf'
+0.21.140.000 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 2048, kv_unified = 'false'

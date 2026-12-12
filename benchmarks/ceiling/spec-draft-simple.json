@@ -1,0 +1,38 @@
+[
+  {
+    "prompt": "prose",
+    "wall_s": 9.604697622000458,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 21,
+      "prompt_ms": 532.835,
+      "prompt_per_token_ms": 25.37309523809524,
+      "prompt_per_second": 39.4118254243809,
+      "predicted_n": 96,
+      "predicted_ms": 9070.404,
+      "predicted_per_token_ms": 95.47793684210527,
+      "predicted_per_second": 10.473623887094774,
+      "draft_n": 99,
+      "draft_n_accepted": 37
+    },
+    "sha256": "7210e3a1e774f9242b11137beaa3d3960b74a06c6ff385e9ca631de7155bf725"
+  },
+  {
+    "prompt": "code",
+    "wall_s": 5.697540078999737,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 30,
+      "prompt_ms": 690.343,
+      "prompt_per_token_ms": 23.011433333333333,
+      "prompt_per_second": 43.45665850164339,
+      "predicted_n": 96,
+      "predicted_ms": 5003.782,
+      "predicted_per_token_ms": 52.671389473684215,
+      "predicted_per_second": 18.985639262461873,
+      "draft_n": 72,
+      "draft_n_accepted": 68
+    },
+    "sha256": "acdf0aac90321405c4f6a60bff20be8ae8d0c02e4f0be25235882b72a8eaf874"
+  }
+]

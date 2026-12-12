@@ -1,0 +1,14 @@
+run,peak_cpu_c,samples
+perf-temps,67.8,28
+ppl-down5-0-temps,82.2,84
+ppl-down5-1-temps,89.6,84
+ppl-original-0-temps,75.2,80
+ppl-original-1-temps,80.6,80
+quant-temps,54.0,94
+read-temps,51.5,1
+spec-draft-retry-temps,58.1,510
+spec-draft-simple-temps,76.8,307
+spec-ngram-simple-temps,79.5,42
+spec-none-temps,78.3,43
+spec-pool-temps,64.8,182
+verify-temps,73.3,8

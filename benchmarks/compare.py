@@ -26,6 +26,8 @@ def main():
     parser.add_argument("label")
     parser.add_argument("--prompt", choices=PROMPTS, default="prose")
     parser.add_argument("--lib", type=Path)
+    parser.add_argument("--model", type=Path, default=ROOT / "Inkling-2-Mini-Base-Q4_K_M.gguf")
+    parser.add_argument("--no-mmap", action="store_true")
     parser.add_argument("--preload", type=Path, help="load an experimental hook in the model process")
     parser.add_argument("--tokens", type=int, default=128)
     parser.add_argument("--threads", type=int, default=12)
@@ -37,12 +39,14 @@ def main():
     out.mkdir(parents=True)
     env = dict(os.environ, LD_LIBRARY_PATH=f"{args.lib.resolve()}:{LIB}" if args.lib else str(LIB))
     cmd = ["uclampset", "-m", "0", "-M", str(args.cap), "taskset", "-c", "6-17", str(CLI),
-           "-m", str(ROOT / "Inkling-2-Mini-Base-Q4_K_M.gguf"), "--offline", "--device", "none",
+           "-m", str(args.model.resolve()), "--offline", "--device", "none",
            "-ngl", "0", "--no-repack", "-t", str(args.threads), "-tb", "12",
            "--cpu-range", "6-17", "--cpu-strict", "1", "--cpu-range-batch", "6-17",
            "--cpu-strict-batch", "1", "-c", "2048", "-n", str(args.tokens),
            "--no-conversation", "--no-display-prompt", "--temp", "0", "--seed", "42",
            "--ignore-eos", "--perf", "-p", PROMPTS[args.prompt]]
+    if args.no_mmap:
+        cmd.extend(["--load-mode", "none"])
     if args.preload:
         cli_index = cmd.index(str(CLI))
         cmd[cli_index:cli_index] = ["env", f"LD_PRELOAD={args.preload.resolve()}"]

@@ -2,6 +2,8 @@
 
 Work log for December 11, 2026, on the UX3607OA with Snapdragon X2 Elite Extreme, Adreno X2-90 GPU, and Hexagon NPU. **The fastest validated launcher uses the CPU.** On external power with the Balanced profile, fast mode generated a median **27.25 tokens/s** across six 160-token completions, up from **25.84 tokens/s** with the original backend and cap. Every matched pair produced identical text. [CPU measurements](benchmarks/speed-results.csv)
 
+A follow-up on the same laptop changed twelve Q8_0 expert tensors to Q5_0. In six fresh comparisons per model, the optional `--fast-down5` mode reached **29.39 tokens/s** against **28.65** with the original weights. Two short WikiText-2 samples had nearly identical perplexity. One of three greedy prompts produced a different continuation. [Bandwidth, barrier profile, quantization, and follow-up experiments](benchmarks/ceiling/README.md)
+
 ```bash
 ./run-inkling --fast "On the library shelf,"
 ```

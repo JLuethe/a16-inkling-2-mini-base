@@ -1,0 +1,28 @@
+warning: no usable GPU found, --gpu-layers option will be ignored
+warning: one possible reason is that llama.cpp was compiled without GPU support
+warning: consult docs/build.md for compilation instructions
+0.00.001.180 I srv  llama_server: initializing ...
+0.00.001.187 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.001.846 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.003.303 I srv    load_model: loading model '$HOME/Code/s16-inkling-2-mini-base/Inkling-2-Mini-Base-Q4_K_M.gguf'
+0.00.596.283 I cmn          init: llama threadpool init, n_threads = 12
+0.00.703.015 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 2048, kv_unified = 'false'
+0.00.704.638 I srv  server_run_i: model loaded
+0.00.704.681 I srv  server_on_li: listening on http://127.0.0.1:60863
+0.00.778.137 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.00.778.161 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.04.453.488 I slot print_timing: id  0 | task 0 | prompt eval time =     347.45 ms /    21 tokens (   16.55 ms per token,    60.44 tokens per second)
+0.04.453.496 I slot print_timing: id  0 | task 0 |        eval time =    3327.86 ms /    96 tokens (   35.03 ms per token,    28.55 tokens per second)
+0.04.453.496 I slot print_timing: id  0 | task 0 |       total time =    3675.31 ms /   117 tokens
+0.04.453.499 I slot print_timing: id  0 | task 0 |    graphs reused =         94
+0.04.453.500 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.04.453.544 I slot      release: id  0 | task 0 | stop processing: n_tokens = 116, truncated = 0
+0.04.455.667 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 116, t_last = 3743144274
+0.04.457.074 I slot launch_slot_: id  0 | task 98 | processing task, is_child = 0
+0.08.318.667 I slot print_timing: id  0 | task 98 | prompt eval time =     457.93 ms /    30 tokens (   15.26 ms per token,    65.51 tokens per second)
+0.08.318.673 I slot print_timing: id  0 | task 98 |        eval time =    3403.64 ms /    96 tokens (   35.83 ms per token,    27.91 tokens per second)
+0.08.318.674 I slot print_timing: id  0 | task 98 |       total time =    3861.57 ms /   126 tokens
+0.08.318.675 I slot print_timing: id  0 | task 98 |    graphs reused =        188
+0.08.318.675 I slot print_timing: id  0 | task 98 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.08.318.879 I slot      release: id  0 | task 98 | stop processing: n_tokens = 125, truncated = 0
+0.08.319.443 I srv    operator(): operator(): cleaning up before exit...

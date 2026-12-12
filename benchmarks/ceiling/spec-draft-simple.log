@@ -1,0 +1,36 @@
+warning: no usable GPU found, --gpu-layers option will be ignored
+warning: one possible reason is that llama.cpp was compiled without GPU support
+warning: consult docs/build.md for compilation instructions
+warning: no usable GPU found, --gpu-layers-draft option will be ignored
+warning: one possible reason is that llama.cpp was compiled without GPU support
+warning: consult docs/build.md for compilation instructions
+0.00.001.209 I srv  llama_server: initializing ...
+0.00.001.217 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.002.045 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.003.535 I srv    load_model: loading model '$HOME/Code/s16-inkling-2-mini-base/Inkling-2-Mini-Base-Q4_K_M.gguf'
+Attached explicit 12-worker pool to one-loop draft
+0.00.832.409 I cmn          init: llama threadpool init, n_threads = 12
+0.00.878.634 I common_speculative_init_result: loading draft model '$HOME/Code/s16-inkling-2-mini-base/tmpii6mzn7x/loop1.gguf'
+Attached explicit 12-worker pool to one-loop draft
+0.20.635.479 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 2048, kv_unified = 'false'
+0.20.681.043 I srv  server_run_i: model loaded
+0.20.681.133 I srv  server_on_li: listening on http://127.0.0.1:35955
+0.20.753.876 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.20.753.916 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.30.357.182 I slot print_timing: id  0 | task 0 | prompt eval time =     532.84 ms /    21 tokens (   25.37 ms per token,    39.41 tokens per second)
+0.30.357.190 I slot print_timing: id  0 | task 0 |        eval time =    9070.40 ms /    96 tokens (   95.48 ms per token,    10.47 tokens per second)
+0.30.357.190 I slot print_timing: id  0 | task 0 |       total time =    9603.24 ms /   117 tokens
+0.30.357.193 I slot print_timing: id  0 | task 0 |    graphs reused =         12
+0.30.357.194 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.30.357.197 I slot print_timing: id  0 | task 0 | draft acceptance = 0.37374 (   37 accepted /    99 generated), mean len =  2.12
+0.30.357.239 I slot      release: id  0 | task 0 | stop processing: n_tokens = 116, truncated = 0
+0.30.359.408 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 116, t_last = 4301414514
+0.30.361.926 I slot launch_slot_: id  0 | task 61 | processing task, is_child = 0
+0.36.056.069 I slot print_timing: id  0 | task 61 | prompt eval time =     690.34 ms /    30 tokens (   23.01 ms per token,    43.46 tokens per second)
+0.36.056.075 I slot print_timing: id  0 | task 61 |        eval time =    5003.78 ms /    96 tokens (   52.67 ms per token,    18.99 tokens per second)
+0.36.056.076 I slot print_timing: id  0 | task 61 |       total time =    5694.12 ms /   126 tokens
+0.36.056.077 I slot print_timing: id  0 | task 61 |    graphs reused =         35
+0.36.056.077 I slot print_timing: id  0 | task 61 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.36.056.079 I slot print_timing: id  0 | task 61 | draft acceptance = 0.94444 (   68 accepted /    72 generated), mean len =  3.83
+0.36.056.100 I slot      release: id  0 | task 61 | stop processing: n_tokens = 125, truncated = 0
+0.36.056.872 I srv    operator(): operator(): cleaning up before exit...
