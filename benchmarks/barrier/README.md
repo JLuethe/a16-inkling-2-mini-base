@@ -31,11 +31,11 @@ The remaining ~12 ms per token (about one-third) sits in thousands of small node
 
 ## Implication
 
-At the measured streaming rate, the 3.42 GB of weights per token would take about 23.5 ms, roughly 42 tok/s. The exact-output lever is fixed per-node cost rather than matmul work distribution. Candidates:
+At the measured streaming rate, the 3.42 GB of weights per token would take about 23.5 ms, roughly 42 tok/s. That figure is a bandwidth bound only. It does not account for the small nodes' own work.
 
-1. **Serial runs of small nodes.** Let thread 0 execute a run of consecutive small non-matmul nodes with one barrier at the end, instead of a barrier per node. Row-split element-wise ops give the same results on one thread, so output should match. Confirm with output hashes.
-2. **Fuse Inkling-specific chains** (attention-residual, loop-gate, norm and scale sequences) into fewer graph nodes.
-3. **Better split for the F32 loop-controller projections**, which show the largest spread relative to their size.
+The trace suggested three exact-output candidates: run stretches of small nodes on one worker with a single barrier, fuse Inkling-specific chains, and split the F32 loop-controller projections better.
+
+**Follow-up result: the small-node time was mostly work, not synchronization.** Removing 1,266 barriers per token was neutral or slightly slower. Fusion plus controller row splitting gained 0.53% median. Summed barrier release was only ~1.9 ms per token. Most of each small node's wall time is its own execution on one or two workers, which grouping does not remove. Tracing also added roughly 1 ms per token, mostly to small nodes. The ~12 ms "other" share therefore overstates what scheduling changes can recover. [Scheduling experiments](../small-nodes/README.md)
 
 ## Reproduce
 
