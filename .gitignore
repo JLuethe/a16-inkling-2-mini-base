@@ -2,3 +2,12 @@
 __pycache__/
 /runtime/
 /runtime-trace/
+
+# New raw benchmark runs can record local paths and user-supplied prompts.
+/benchmarks/runs/*
+/benchmarks/temperatures/session-*.csv
+.env
+.env.*
+!.env.example
+*.pem
+*.key
