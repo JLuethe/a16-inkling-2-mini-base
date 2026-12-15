@@ -8,6 +8,6 @@
 | `PR-33872.diff` | [#33872](https://github.com/ggml-org/llama.cpp/pull/33872) | `2ed8d09…951e5b4` | `2181e9cdd8fd9787fc93b86378a2249bd7df9115f8392d8075eb5f1280a7898b` | Two-row i8mm Q5_K dot product and two-column routed-expert matmul (`quants.c`, `ggml-cpu.c`) |
 | `PR-33873.diff` | [#33873](https://github.com/ggml-org/llama.cpp/pull/33873) | `2ed8d09…eae319b` | `e598479b803dc352524a76a33ef82aafd2fdfe1866460e544947b1e95e016359` | Qwen4 sparse-attention prefix bypass (`qwen4exp.cpp`, `llama-memory-hybrid-idx.*`). Inkling does not use this code. It is included so the tree matches the measured build. |
 
-The same patches and hashes are pinned by the [Qwen4-35B-A3B project](https://github.com/JLuethe/S16-Qwen4-35B-A3B), whose `prepare.sh tuned` built the shared tree. The project's own CPU change is [`../wide-unary.patch`](../wide-unary.patch), which `benchmarks/build-backend.py` applies on top.
+The same patches and hashes are pinned by the [Qwen4-35B-A3B project](https://github.com/JLuethe/A16-Qwen4-35B-A3B), whose `prepare.sh tuned` built the shared tree. The project's own CPU change is [`../wide-unary.patch`](../wide-unary.patch), which `benchmarks/build-backend.py` applies on top.
 
 llama.cpp and these contributions are MIT licensed. See the upstream repository for authorship.
