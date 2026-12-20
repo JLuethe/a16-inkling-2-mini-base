@@ -1,0 +1,78 @@
+{
+  "punctuation": {
+    "overlap": 0.6429550438596491,
+    "shuffled": 0.524328399122807,
+    "lru_hit_bytes_per_token": {
+      "8": 0.0,
+      "32": 0.0,
+      "128": 0.0,
+      "512": 673011869.5384616
+    },
+    "tokens": 39,
+    "comparisons": 38,
+    "misses": {
+      "256": 0,
+      "1024": 0,
+      "4096": 0
+    },
+    "adaptive_misses": 0,
+    "adaptive_mean_size": 3893.8947368421054
+  },
+  "numbers": {
+    "overlap": 0.484775641025641,
+    "shuffled": 0.5368088942307693,
+    "lru_hit_bytes_per_token": {
+      "8": 0.0,
+      "32": 0.0,
+      "128": 0.0,
+      "512": 665627164.981132
+    },
+    "tokens": 53,
+    "comparisons": 52,
+    "misses": {
+      "256": 36,
+      "1024": 15,
+      "4096": 5
+    },
+    "adaptive_misses": 28,
+    "adaptive_mean_size": 1068.3076923076924
+  },
+  "code": {
+    "overlap": 0.4184484649122807,
+    "shuffled": 0.27371162280701755,
+    "lru_hit_bytes_per_token": {
+      "8": 0.0,
+      "32": 0.0,
+      "128": 0.0,
+      "512": 631063693.2413793
+    },
+    "tokens": 58,
+    "comparisons": 57,
+    "misses": {
+      "256": 9,
+      "1024": 3,
+      "4096": 0
+    },
+    "adaptive_misses": 5,
+    "adaptive_mean_size": 1064.421052631579
+  },
+  "prose": {
+    "overlap": 0.4421502976190476,
+    "shuffled": 0.3423239087301587,
+    "lru_hit_bytes_per_token": {
+      "8": 0.0,
+      "32": 0.0,
+      "128": 0.0,
+      "512": 613029459.3488373
+    },
+    "tokens": 43,
+    "comparisons": 42,
+    "misses": {
+      "256": 13,
+      "1024": 5,
+      "4096": 1
+    },
+    "adaptive_misses": 5,
+    "adaptive_mean_size": 2816.0
+  }
+}

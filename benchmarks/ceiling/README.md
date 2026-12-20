@@ -115,3 +115,26 @@ The clearest exact-output experiment from the profile is to measure worker imbal
 A 256-candidate selector has a theoretical time budget of 2.77–2.80 ms if rescoring scales linearly with candidate count. Random gathers, conversion and synchronization consume some of this budget. A change to the output head alone is unlikely to deliver a large end-to-end gain.
 
 Run `python3 benchmarks/ceiling/traffic.py` from the repository root. For a trace containing actual router IDs, add `--routes routes.json`. Each array element represents a token with 48 ordered visits, each containing eight distinct integer IDs. The replay compares consecutive tokens with a shuffled control and simulates an initially empty LRU cache keyed by physical layer and expert. It counts both expert weight matrices per hit. The historical barrier CSVs lack router IDs, so no measured cache hit rate is claimed. Repeated and disjoint synthetic inputs verified the overlap endpoints.
+
+## Shortlist and cache replay, December 20
+
+The [four fixed inputs](inputs.json) produced 193 positions including special tokens on the original model. Each row in [the results](selection.json) covers one teacher-forced sequence. The route trace has eight distinct IDs at each of 48 layer visits. The simulator plays those visits in token order, starting empty. Overlap is mean same-visit intersection divided by eight. The control shuffles token order once with seed 42.
+
+| Input | Adjacent overlap | Shuffled | Previous top 256 misses | Top 1024 | Top 4096 | Adaptive |
+|---|---:|---:|---:|---:|---:|---:|
+| Punctuation | 64.3% | 52.4% | 0/38 | 0 | 0 | 0 |
+| Numbers | 48.5% | 53.7% | 36/52 | 15 | 5 | 28 |
+| Code | 41.8% | 27.4% | 9/57 | 3 | 0 | 5 |
+| Prose | 44.2% | 34.2% | 13/42 | 5 | 1 | 5 |
+
+Whole-expert LRU at 8, 32 and 128 MiB had zero hits. At 512 MiB, hits represented 613–673 MB per token out of 2,007 MB logical expert reads. This idealized saving assumes free cache hits. A RAM cache on a shared-memory laptop would still consume bandwidth.
+
+A miss means the current full-vocabulary argmax was absent from the previous position's shortlist. Adaptive uses 256 when the previous top two logits differ by at least 2, otherwise 4096. It missed 38 of 189, versus six with fixed 4096. Keep full projection for exact generation. These small fixtures do not estimate production miss rates.
+
+Compile capture.cpp with C++17 against b12973 include and ggml/include, linking llama, ggml-base and ggml. For each key in inputs.json, write the string without an extra newline and run under the thermal guard with two CPU cores. For example, use the following command as the guard payload and redirect stdout to prose.log.
+
+```sh
+./capture Inkling-2-Mini-Base-Q4_K_M.gguf prose.txt prose.bin
+```
+
+Run selection.py with the directory containing the four .log and .bin pairs. Raw logits stay local. The vocabulary exposes 200058 entries while the padded projection has 201024 rows.

@@ -1,0 +1,6 @@
+{
+  "punctuation": "?! ... ; : , . ! ? / / - - + + @ # % & () [] {} <> ! ? , . : ; ... !! ?? / - - - . !",
+  "numbers": "1 2 3 4 5 6 7 8 9 10 20 30 40 50 100 200 300 400 500 123 456 789 111 222 333 444 555",
+  "code": "def total(values):\n    acc = 0\n    for value in values:\n        acc += value\n    return acc\n\nassert total([1, 2, 3]) == 6\nprint(total(range(8)))\n",
+  "prose": "The train left the station at dawn. I took a seat by the window and watched the fields turn gold in the morning light. At the next stop a family joined me and asked where the river crossed the tracks."
+}
