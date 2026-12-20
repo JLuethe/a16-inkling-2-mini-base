@@ -107,3 +107,11 @@ python benchmarks/guard.py --require-ac "$work/temperature.csv" \
 ## Remaining proposals
 
 The clearest exact-output experiment from the profile is to measure worker imbalance around routed matrix multiplies, then test a targeted scheduling or fusion change against greedy output hashes. Output-head Q4_K, approximate shortlists, compiler PGO/LTO, Q4_0 conversion from source weights, prompt-only GPU offload, and an alternative-runtime port were outside this measurement series. Their speed and quality on this laptop remain open.
+
+## Projection limits from the two barrier traces
+
+[The offline replay](traffic.json) combines the tensor inventory with the recorded 48 expert layer visits per generated token and eight active experts. Logical reads for the expert matrices total 2,006,581,248 bytes per token before cache reuse. The projections occupied 14.65 ms per prose graph and 14.84 ms per code graph. The vocabulary projection occupied only 2.77 and 2.81 ms. Eliminating that projection entirely would improve recorded graph time by a factor of about 1.084 on either trace, assuming all other work stays constant.
+
+A 256-candidate selector has a theoretical time budget of 2.77–2.80 ms if rescoring scales linearly with candidate count. Random gathers, conversion and synchronization consume some of this budget. A change to the output head alone is unlikely to deliver a large end-to-end gain.
+
+Run `python3 benchmarks/ceiling/traffic.py` from the repository root. For a trace containing actual router IDs, add `--routes routes.json`. Each array element represents a token with 48 ordered visits, each containing eight distinct integer IDs. The replay compares consecutive tokens with a shuffled control and simulates an initially empty LRU cache keyed by physical layer and expert. It counts both expert weight matrices per hit. The historical barrier CSVs lack router IDs, so no measured cache hit rate is claimed. Repeated and disjoint synthetic inputs verified the overlap endpoints.
