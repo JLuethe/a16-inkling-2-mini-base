@@ -1,0 +1,50 @@
+A bell rings every 18 minutes and a whistle every 24. They coincide again after
+Complete the sequence of square numbers starting at 121.
+Translate "Please save me a window seat" into Italian.
+Design a database schema for tracking borrowed instruments.
+Give a counterexample to the claim that every rectangle is a square.
+An astronomer looks east at sunrise and notices
+Explain how to use a compass on a cloudy day.
+List the vowels in the word equilibrium in order.
+Create a two-line poem using neither rhyme nor punctuation.
+Compute the dot product of [2, -3, 5] and [-1, 2, 4].
+Explain this regular expression in plain words: ^[a-z]+$
+Write a short thank-you note to a volunteer crossing guard.
+If all glips swim and no swimmers fly, can a glip fly?
+Convert 09:45 UTC to a clock seven hours behind it.
+Name three plants that grow in a desert.
+A chess knight on b1 can legally reach which empty squares?
+Make a Markdown table comparing tea with coffee.
+Explain how a left join handles missing rows.
+Finish this Bash loop: for item in red green blue; do
+Give a short example of dramatic irony set on a farm.
+What does an error bar on a chart represent?
+Sort these French words alphabetically: vert, bleu, blanc.
+Write an accessible description of a red kite over a gray roof.
+Which part of a violin changes the pitch when pressed?
+Suggest a control group for a seed germination experiment.
+Change the sentence "The fox ate the apple" to passive voice.
+Two dice are rolled. How many ordered outcomes sum to nine?
+Summarize the role of chlorophyll in one sentence.
+Create a JSON array of three even integers followed by null.
+Write a Rust function that returns the larger of two signed integers.
+Estimate the number of seconds in a non-leap year.
+How would a potter explain the purpose of a kiln?
+Replace the word bright in "a bright idea" with a synonym.
+A square has perimeter 28 cm. Its area is
+Write three museum labels for an exhibit on early clocks.
+Explain why dividing both sides by zero is invalid.
+A wheel turns clockwise. Describe its reflection in a mirror.
+Draft a courteous cancellation of a picnic because of rain.
+Identify the shortest path from A to D given A-B-D and A-C-E-D.
+Write a test for a function that returns the median of an odd-length list.
+Give three counterpoints to the idea of a four-day school week.
+What is the difference between latitude and longitude?
+List all positive integer factors of 42.
+A pastry chef has 350 grams of flour and uses two fifths. How much remains?
+Explain why a metal spoon feels colder than a wooden spoon indoors.
+Decode the Roman numeral MCMXLIV.
+Write a brief dialogue between a painter and a lighthouse keeper.
+Which Unicode character appears twice in the string "雨山雨"?
+Describe the boundary case of binary search on an empty list.
+Complete this sentence in German: Am frühen Morgen öffnet der Bäcker

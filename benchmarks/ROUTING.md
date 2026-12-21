@@ -64,3 +64,9 @@ On the [16-step test](pin.csv), excluding the first control, equal partitioning 
 The separate [cache-line experiment](prefetch.csv) uses four performance cores. Each worker remembers the two most recent expert IDs per assigned slot and matrix, predicting a repeat only when they match. It issues bounded read hints for up to 1, 4 or 16 lines from the predicted first row before inspecting the new routing IDs. No weights are copied. Reversing the sweep gave 10.12–10.16 tokens/s across all trials with identical logits. No meaningful throughput benefit. These timings cannot establish which hints reached DRAM.
 
 The [128-step test](pin-long.csv) adds an unmodified routing control. Mode 0 uses generic routing, 1 equal and 2 weighted. It runs a warmup followed by 0/1/2/2/1/0 on the same story. All logits matched. The two warm runs per mode averaged 8.1250, 7.4806 and 8.1749 tokens/s respectively. Weighted routing recovered the equal split's loss but improved on generic routing by only 0.61%. Peak 54.3°C. No reason to change defaults.
+
+## 100-prompt direct route validation
+
+Run `bash benchmarks/validate100.sh FRESH_ABSOLUTE_DIRECTORY` from the project root with the existing direct CPU module in runtime/route. The script joins the original 50 prompts with [50 additional prompts](additional50.txt), checks uniqueness and validates the guarded output. The model is Inkling-2-Mini-Base-Q4_K_M. Four threads ran on cores 6–9 at utilization clamp 340 with a 24 GiB service limit.
+
+All [100 pairs](suite100.csv) generated matching greedy tokens independently from cleared state. Each of the five score vectors per pair (prefill and four decode steps) had 200,058 entries. All 100,029,000 comparisons were equal and no end marker occurred. The reported direct-route marker was 12 2304 2304. Sampled peak 57.7°C. No memory pressure events. The control ran first in every pair. Use these timings only for diagnosis. Long-form coverage remains a separate task.
