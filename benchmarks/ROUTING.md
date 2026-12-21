@@ -26,3 +26,14 @@ For dynamic assignment, six performance cores gave 12.80 to 12.85 tokens/s. The 
 ## Upstream scope
 
 A general patch should specialize single-token MUL_MAT_ID after activation conversion, retain quantization-specific vector dot routines and existing scale handling, and partition only requested rows. Keep the generic path for multi-token, reference, noncontiguous, unsupported type and shape cases. Retain tests for duplicate and inactive IDs, strided IDs, broadcast inputs, scaling, expert counts other than 128 and different top-k. This prototype still requires a generalization and a backend operator test before submission.
+
+## Warm dynamic comparison
+
+Build the PMU collector described in the [HexEngine lab](https://github.com/JLuethe/snapdragon-x2-hexengine-lab/blob/main/X2-RUN.md). Run bash benchmarks/warm.sh with build, km and q40, then python3 benchmarks/warm-report.py. The same four performance cores, utilization cap 340 and dynamic ordered route module run both models. Discard round 0, then compare the mean of rounds 1 and 4 with rounds 2 and 3. All logits matched.
+
+| Model | Prose change | Code change | Bus accesses | Memory stall events |
+|---|---:|---:|---:|---:|
+| Q4_K_M |+0.40%|+0.26%|42,010,947,751|2,405,460,916|
+| Q4_0 experts |+0.85%|−0.27%|38,454,338,558|2,184,197,466|
+
+The large cold-control differences disappeared. Q4_0 remains slower in absolute throughput despite fewer counted events. The small code regression does not establish a general regression from this route. Counters span the whole command, including loading, prefill and both routes, and do not measure DRAM bytes or isolate scheduling costs. Peak 41.1°C and 53.1°C respectively.
