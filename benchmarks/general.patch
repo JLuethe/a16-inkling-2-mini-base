@@ -1,14 +1,27 @@
 --- a/ggml/src/ggml-cpu/ggml-cpu.c
 +++ b/ggml/src/ggml-cpu/ggml-cpu.c
-@@ -1789,6 +1789,37 @@
+@@ -1789,6 +1789,50 @@
  #endif
      }
 
 +    // For one token, partition the requested projection matrices directly.
-+    if(n_ids>0 && n_ids<=16 && n_as>=n_ids && ne01>0 && ids->ne[1]==1 && ids->type==GGML_TYPE_I32 &&
++    bool direct_id = n_ids>0 && n_ids<=16 && n_as>=n_ids && ne01>0 && ids->ne[1]==1 && ids->type==GGML_TYPE_I32 &&
 +       ne12==1 && ne13==1 && ne03==1 && (ne11==1 || ne11==n_ids) &&
 +       src1->type==GGML_TYPE_F32 && (type==GGML_TYPE_Q4_0 || type==GGML_TYPE_Q4_K || type==GGML_TYPE_Q5_0 || type==GGML_TYPE_Q6_K) &&
-+       !params->use_ref && ggml_is_contiguous(dst) && getenv("GGML_CPU_DIRECT_ID")){
++       !params->use_ref && ggml_is_contiguous(dst) && getenv("GGML_CPU_DIRECT_ID");
++    if (direct_id) {
++        int32_t seen[16];
++        for (int j = 0; j < n_ids && direct_id; ++j) {
++            memcpy(&seen[j], (const char *) ids->data + j*ids->nb[0], sizeof(int32_t));
++            for (int i = 0; i < j; ++i) {
++                if (seen[j] >= 0 && seen[i] == seen[j]) {
++                    direct_id = false;
++                    break;
++                }
++            }
++        }
++    }
++    if (direct_id) {
 +        ggml_barrier(params->threadpool);
 +        ggml_vec_dot_t dot=type_traits_cpu[type].vec_dot;
 +        const size_t stride=ggml_row_size(vec_dot_type,ne10);

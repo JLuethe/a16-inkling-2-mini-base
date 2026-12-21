@@ -74,3 +74,7 @@ All [100 pairs](suite100.csv) generated matching greedy tokens independently fro
 ## Independent 512-step follow-up
 
 Run `bash benchmarks/validate-long.sh VALIDATED_100_PROMPT_DIRECTORY` with the same build and model. [Two new prompts](long-extra.txt) produced no end markers and zero unequal scores in 205,259,508 comparisons across prefill and 512 decode steps per prompt. Both paths greedily selected their own next tokens. The guard recorded 69.5°C peak, 296.20 seconds elapsed and no cgroup memory events. [Measurements](long-extra.csv) show slower baseline rates than the previous story trial. Each control came first. The direct rates around 9.48 tokens/s need a warmed, counterbalanced comparison before any speed claim.
+
+## Repeated expert IDs
+
+The [revised proposal](direct-id-review.md) falls back to stock for repeated active IDs after the original general draft changed 152 outputs in one additional Q4_0 fixture. The revised private module passed 1,088 comparisons including the new strided and multi-token cases. The previously built runtime/general module was preserved. Use the fresh isolated build described in the proposal to test the correction.

@@ -74,7 +74,7 @@ def main():
             patched=work/unit.name
             header=ROOT/"benchmarks"/("route-v2.h" if args.route_v2 else "route-decode.h")
             if os.getenv("INK_PREDICT_BUILD"):header=ROOT/"runtime/predict-route.h"
-            if args.general:header=ROOT/"runtime/general-route.h"
+            if args.general:header=Path(os.environ.get("INK_GENERAL_HEADER",ROOT/"runtime/general-route.h"))
             patched.write_text(text[:pos]+header.read_text()+text[pos:])
             entry=next(e for e in entries if Path(e["file"])==unit)
             cmd=shlex.split(entry["command"])
