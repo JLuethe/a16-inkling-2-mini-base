@@ -1,0 +1,4 @@
+The boy looked up at the stars and asked his grandmother what she could see. She smiled and said,
+def count_even(values): return sum(1 for v in values if v % 2 == 0). Write similar functions for multiples of 3, 4, 5 and 6.
+If a red box contains two blue boxes, and each blue box contains two green boxes, the number of green boxes is
+Repeat the sentence exactly ten times. The river flows past the small stone bridge. The river flows past the small stone bridge.
