@@ -89,3 +89,14 @@ INKLING_GUARD_GPU=1 python benchmarks/compare.py adreno-control --lib runtime --
 ```
 
 The build uses the existing local llama.cpp headers, Vulkan headers, and Adreno host helper identified in the [test script](benchmarks/adreno/test-head). The two completion modes share the same CPU backend. The experimental hook handles only the single-token output projection.
+
+## SME and speculative generation screen
+
+Use the optimized CPU launcher for this model. No tested replacement passed both placement and speed checks.
+
+* The [isolated SME module](https://github.com/JLuethe/snapdragon-x2-opencl-lab/blob/main/sme-module.py) and its control returned identical eight-token sequences on a synthetic 64-ID input. The panel.sh placement gate failed. The 48 Q4_0 tensors in Inkling-experts-Q4_0 are routed expert weights. This module handles dense matrices only. The test used an isolated b12973 build and never changed the launcher.
+* A 16-token CPU screen with four small cores, utilization clamp 380 and three repeats reached 47.26 tok/s on Llama 1B and 33.85 on Qwen2.5 1.5B. Their vocabularies differ from Inkling's 200,058 entries. Neither can directly propose matching IDs. See benchmarks/draft.csv.
+* A tokenizer-only replay used archived outputs with at least 64 tokens, including repeated benchmark texts. A 2-token suffix proposing up to four tokens reduced simulated verifier calls from 11,879 to 9,873. A 5-token suffix accepted 1,354/1,712 proposals but saved fewer passes. This ignores verification cost and provides no wall-time speedup estimate. See benchmarks/lookup.csv.
+* The Cascade copy cache slowed down its target model. Inkling needs fresh routing and a direct read baseline before considering another copy. Existing engine crossover tests favor CPU for every tested prompt length.
+
+Run bash benchmarks/lookup.sh, draft.sh and panel.sh from the project root using the benchmarks/ path. Export H for the HexEngine lab, O for the OpenCL lab and V1 for the b12973 Cascade source/build. The panel gate requires the sibling lab's generated greedy binary and 64-ID file. A missing placement marker returns nonzero by design.
