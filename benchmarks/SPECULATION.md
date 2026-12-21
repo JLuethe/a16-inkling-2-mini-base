@@ -65,3 +65,27 @@ The live totals were 5.580311 s and 5.399429 s. Draft time in replay was 0.944 a
 | 6 | 5.150 | Extrapolated |
 
 Two anchors determine both coefficients, leaving no independent fit validation. One additional rejection or a small batch-efficiency change could reverse the depth-two result. This estimate concerns the effective verifier including host work on a repeated sentence. No isolated verifier measurement or general depth recommendation follows. Use the separate timer harness for validation after memory clearance.
+
+## Measured depth crossover on the Llama 3.2 1B Q4_0 CPU control
+
+[Four paired repetitions](depth-1b/summary.csv) used the last prompt of spec.txt, asking for ten repeated sentences. After a warmup, each process generated a serial reference followed by independent 64-token greedy runs at all six depths. Orders were ascending, descending, descending, ascending. All 24 speculative continuations matched their serial reference. Every offered token was accepted. The [summary script](depth-summary.py) checks identical decisions across orders. A call processes the current target token plus zero or more proposals. The first output comes from prefill and the final output requires no further verification.
+
+| Draft depth | Mean verifier ms per call, median across trials | Median speed ratio vs serial | Range |
+|---:|---:|---:|---:|
+| 0 | 26.46 | 1.000 | — |
+| 1 | 34.41 | 1.514 | 1.510–1.522 |
+| 2 | 74.91 | 1.059 | 1.058–1.067 |
+| 3 | 67.44 | 1.545 | 1.539–1.561 |
+| 4 | 118.42 | 1.084 | 1.081–1.089 |
+| 5 | 96.64 | 1.569 | 1.565–1.577 |
+| 6 | 170.02 | 1.090 | 1.088–1.095 |
+
+One proposal already cleared break-even on this prompt. At depth one the requirement was about 0.30 accepted proposals per call and the observed mean was 31/32. At depth five the corresponding figures were 2.65 and 52/11. Mean draft costs across speculative settings had medians of 117–156 ns per call, near timer overhead. Ratios include proposal, verification and recovery as timed by the harness. They exclude prefill, loading and printing.
+
+The odd depths frequently produced even verification widths. The [pinned CPU dispatch](https://github.com/ggml-org/llama.cpp/blob/59b716523f1ba73be12a9f0f51eb4c072b7fa523/ggml/src/ggml-cpu/ggml-cpu.c#L1546-L1555) can fall back to one row for odd widths. This is consistent with the timing pattern. No kernel counters were recorded. The variation also cautions against treating a linear estimate on Inkling as reliable at unmeasured depths.
+
+For reproduction use b12973, cores 6–9, four threads, utilization cap 340, CPU only, no repacking, the generated spec-times binary, the 1B Q4_0 control and a file containing only the fourth line of spec.txt. Use INK_REVERSE=1 for b and c only. Run in isolated services with 4 GiB ceiling, 1 GiB storage budget and 70 s timeout per process. Peak across the four trials was 50.9°C.
+
+### Accuracy stop on a separate input
+
+The [single mixed-input check](depth-1b/mixed-partial.csv) used the first three prompts in order. Prose and code matched their references through all six depths. On the reasoning prompt, depth one disagreed with the independent serial continuation after 52 verification calls and 11 accepted proposals in total. The equality check aborted the process (guarded exit 250, peak 48.2°C, no memory pressure events). The per-call exact column reflects whole-response equality. The first divergent position was not recorded. Higher reasoning depths were never reached. Exclude the interrupted run from speed comparisons and keep speculation disabled by default.
