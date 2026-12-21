@@ -1,0 +1,3 @@
+prose|When Lena reached the old mill, the river had flooded the path. She set down her basket and listened. Across the river a bell rang twice. The sound was familiar, but the bell had hung in the old mill for a century. She looked up and saw the rope moving in the wind.
+code|def normalize(rows): return [value / sum(rows) for value in rows] if sum(rows) else [0 for value in rows]\ndef center(rows): return [value - sum(rows) / len(rows) for value in rows] if rows else []
+reasoning|The blue bus leaves at 8 and returns at 11. The green bus leaves at 9 and returns at 12. Both buses run every three hours. At 14 the blue bus returns for the second time. At 15 the green bus returns for the second time. So the next departure after 15 is the blue bus at 17.

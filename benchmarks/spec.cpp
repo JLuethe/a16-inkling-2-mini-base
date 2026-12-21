@@ -11,16 +11,7 @@
 using IDs=std::vector<llama_token>;
 using Clock=std::chrono::steady_clock;
 static void check(bool ok){if(!ok)std::abort();}
-static IDs propose(const IDs &h,int budget){
-    int n=int(h.size());
-    for(int width=std::min(6,n-1);width>=2;width--){
-        for(int j=n-1;j>=width;j--){
-            if(!std::equal(h.end()-width,h.end(),h.begin()+j-width))continue;
-            return IDs(h.begin()+j,h.begin()+std::min(n,j+budget));
-        }
-    }
-    return {};
-}
+#include "propose.h"
 int main(int argc,char **argv){
     check(argc==3);
     llama_backend_init();

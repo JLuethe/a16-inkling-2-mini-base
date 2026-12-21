@@ -56,7 +56,11 @@ def main():
         output_dir=ROOT/"runtime/weighted"
     if args.route and os.getenv("INK_PREDICT_BUILD"):
         output_dir=ROOT/"runtime/predict"
-    output_dir.mkdir(exist_ok=True, parents=True)
+    if os.getenv("INK_PRIVATE_BUILD"):
+        output_dir=Path(os.environ["INK_PRIVATE_BUILD"]).resolve()
+        output_dir.mkdir(parents=True)
+    else:
+        output_dir.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(dir=output_dir) as temp:
         work = Path(temp)
         if not args.general:

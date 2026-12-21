@@ -35,3 +35,9 @@ The [128-step comparison](distance-long.csv) uses an independent story. The init
 The weighted gain of 0.76% over generic exceeds the within-pair spread on this story. Two measurements on one prompt cannot establish generality. The hint gave no additional benefit. Keep defaults unchanged.
 
 [Process counters](distance-pmu.csv) cover loading and all modes together. The ten event records have equal enabled and running times. No multiplexing was observed. The zero L3 allocation count is inconclusive. The 14.08 billion backend memory-stall counts cannot be attributed to individual modes or translated to DRAM bytes.
+
+### Same-slot predictor
+
+[Replaying the original rule](slot-replay.csv) on conversations 4 and 7 uses the previous two ordered selections at each layer. A prediction requires the same expert in the same slot twice. Any matching slot on the new token counts. Inkling issued 6,038 predictions over 79,872 slot decisions and hit 3,721 times (61.6%). Cascade hit 1,203/2,090 and Qwen4 hit 2,955/4,897. These two models use their native slot counts. The replay resets at conversation boundaries and assumes one line per hint without simulating hash collisions.
+
+The opt-in route-v2 header now checks contiguous expert layout, tensor extent and last row before issuing hints. INK_PRIVATE_BUILD selects a new output directory. Compilation passed. During the separate runtime gate the 8 GiB cgroup accumulated 4,943 high-limit events and the guard stopped loading at 10.59% memory pressure, peak 43.2°C. No OOM kill occurred and no output was measured. The earlier distances were measured with the previous module. Do not promote this change until validated.

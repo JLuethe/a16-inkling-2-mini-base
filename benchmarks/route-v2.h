@@ -13,6 +13,11 @@
             matrix_row_counts[16+ith]=(cpu>=0 && cpu<6)?584:1024;
         }
         const int distance=getenv("INK_PREFETCH")?atoi(getenv("INK_PREFETCH")):0;
+        // Only hint complete rows within a contiguous, non-overlapping expert arena.
+        const size_t arena=ggml_nbytes(src0);
+        const bool safe_hint=distance>0 && ne01>0 && nb01>0 && nb02>0 &&
+            ggml_is_contiguous(src0) && (size_t)ne01<=nb02/nb01 &&
+            (size_t)n_as<=arena/nb02;
         atomic_int *cursor=(atomic_int *)atomic_current_chunk;
         if(ith==0){
             if(dynamic) atomic_store_explicit(cursor,0,memory_order_relaxed);
@@ -67,7 +72,7 @@
                 const char *weight=(const char *)src0->data+expert*nb02;
                 const char *input=(const char *)params->wdata+(slot%ne11)*stride;
                 for(int64_t r=row;r<limit;r++){
-                    if(distance>0 && distance<ne01-r)
+                    if(safe_hint && distance<ne01-r)
                         __builtin_prefetch(weight+(r+distance)*nb01,0,1);
                     dot(ne00,out+r,0,weight+r*nb01,0,input,0,1);
                 }
