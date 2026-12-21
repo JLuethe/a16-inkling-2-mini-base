@@ -6,6 +6,12 @@
         // The generic ID operator already reserves aligned scratch for counts and chunks.
         const bool dynamic=getenv("INK_DYNAMIC")!=NULL;
         const bool ordered=getenv("INK_ORDERED")!=NULL;
+        // X2 experiment. Each worker publishes a snapshot before the existing barrier.
+        const bool weighted=getenv("INK_WEIGHTED") && nth<=32 && !dynamic;
+        if(weighted){
+            int cpu=sched_getcpu();
+            matrix_row_counts[16+ith]=(cpu>=0 && cpu<6)?584:1024;
+        }
         const int distance=getenv("INK_PREFETCH")?atoi(getenv("INK_PREFETCH")):0;
         atomic_int *cursor=(atomic_int *)atomic_current_chunk;
         if(ith==0){
@@ -24,7 +30,7 @@
             }
         }
         ggml_barrier(params->threadpool);
-        static int reported=0;
+        static _Thread_local int reported=0;
         if(ith==0 && !reported++){
             fprintf(stderr,"inkling_route %d %ld %ld\n",type,(long)ne00,(long)ne01);
         }
@@ -32,11 +38,21 @@
         const size_t stride=ggml_row_size(vec_dot_type,ne10);
         const int64_t per=(ne01+15)/16;
         const int64_t total=per*n_ids;
+        int64_t before=ith,after=ith+1,denom=nth;
+        if(weighted){
+            before=denom=0;
+            for(int i=0;i<nth;i++){
+                const int64_t capacity=matrix_row_counts[16+i];
+                if(i<ith)before+=capacity;
+                denom+=capacity;
+            }
+            after=before+matrix_row_counts[16+ith];
+        }
         const int grain=4;
         for(;;){
-        const int64_t start=dynamic?atomic_fetch_add_explicit(cursor,grain,memory_order_relaxed):total*ith/nth;
+        const int64_t start=dynamic?atomic_fetch_add_explicit(cursor,grain,memory_order_relaxed):total*before/denom;
         if(start>=total) break;
-        const int64_t end=dynamic?MIN(total,start+grain):total*(ith+1)/nth;
+        const int64_t end=dynamic?MIN(total,start+grain):total*after/denom;
         for(int64_t chunk=start;chunk<end;){
             const int ordinal=chunk/per;
             const int slot=matrix_row_counts[n_ids+ordinal];

@@ -45,3 +45,22 @@ The [standalone patch](general.patch) targets 59b7165 and uses GGML_CPU_DIRECT_I
 Run bash benchmarks/general.sh in the routing environment. The checked build inserts a diagnostic only into its private copy and verifies 896 dispatches. [All 896 operator comparisons](general.csv) matched on 172,480 outputs, with 35-row tails, 8/32/128 experts, 1/2/4/8/16 active IDs where supported, Q4_0/Q4_K/Q5_0/Q6_K, one/two workers, optional inactive last ID and optional per-expert scaling. Peak 41.7°C during verification. Cases with one ID intentionally exercise both input constructors even though their shapes coincide.
 
 This candidate is for review. A reproducible warm speed advantage, wider operator coverage and removal of the experimental environment switch are outstanding. No upstream submission.
+
+## Worker placement and predictive reads
+
+The first unpinned mixed-cluster trial was stopped manually after 64 seconds because several workers shared the same small CPU. It yielded no usable timing. Thread masks alone allow this. The following experiment uses ggml's strict affinity option on logical CPUs 0, 1, 6 and 7. The capacity-weighted route publishes each CPU's weight in the existing scratch region before the barrier. Weights 584 and 1024 come from Linux cpu_capacity on this machine. Other CPUs need their own calibration. The static split operates on 16-row chunks and all threads see the same boundaries.
+
+Run these from the repository root after preparing the [routing environment](#routing-validation-on-snapdragon-x2).
+
+```sh
+bash benchmarks/weighted.sh
+bash benchmarks/pin-long.sh
+bash benchmarks/prefetch.sh
+python3 benchmarks/pin-report.py
+```
+
+On the [16-step test](pin.csv), excluding the first control, equal partitioning averaged 7.629 and weighted partitioning 8.386 tokens/s (+9.91%). This comparison omits the generic implementation.
+
+The separate [cache-line experiment](prefetch.csv) uses four performance cores. Each worker remembers the two most recent expert IDs per assigned slot and matrix, predicting a repeat only when they match. It issues bounded read hints for up to 1, 4 or 16 lines from the predicted first row before inspecting the new routing IDs. No weights are copied. Reversing the sweep gave 10.12–10.16 tokens/s across all trials with identical logits. No meaningful throughput benefit. These timings cannot establish which hints reached DRAM.
+
+The [128-step test](pin-long.csv) adds an unmodified routing control. Mode 0 uses generic routing, 1 equal and 2 weighted. It runs a warmup followed by 0/1/2/2/1/0 on the same story. All logits matched. The two warm runs per mode averaged 8.1250, 7.4806 and 8.1749 tokens/s respectively. Weighted routing recovered the equal split's loss but improved on generic routing by only 0.61%. Peak 54.3°C. No reason to change defaults.

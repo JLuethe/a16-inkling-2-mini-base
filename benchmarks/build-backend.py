@@ -52,6 +52,10 @@ def main():
         output_dir = output_dir / "grouped"
     if args.route:
         output_dir=output_dir / ("general" if args.general else "route-v2" if args.route_v2 else "route")
+    if args.route_v2 and os.getenv("INK_WEIGHTED_BUILD"):
+        output_dir=ROOT/"runtime/weighted"
+    if args.route and os.getenv("INK_PREDICT_BUILD"):
+        output_dir=ROOT/"runtime/predict"
     output_dir.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(dir=output_dir) as temp:
         work = Path(temp)
@@ -65,6 +69,7 @@ def main():
             pos=text.index("    if (ith == 0) {\n        // initialize matrix_row_counts",text.index("static void ggml_compute_forward_mul_mat_id("))
             patched=work/unit.name
             header=ROOT/"benchmarks"/("route-v2.h" if args.route_v2 else "route-decode.h")
+            if os.getenv("INK_PREDICT_BUILD"):header=ROOT/"runtime/predict-route.h"
             if args.general:header=ROOT/"runtime/general-route.h"
             patched.write_text(text[:pos]+header.read_text()+text[pos:])
             entry=next(e for e in entries if Path(e["file"])==unit)
