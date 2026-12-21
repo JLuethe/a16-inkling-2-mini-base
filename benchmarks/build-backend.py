@@ -29,7 +29,10 @@ def compile_patched(entries, objects, work, original, patch):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--group-small", action="store_true", help="build the serial stretch experiment in runtime/grouped")
+    parser.add_argument("--route", action="store_true", help="build isolated one-token routed projections")
     args = parser.parse_args()
+    if args.route and args.group_small:
+        parser.error("select one experiment")
     head = subprocess.check_output(["git", "-C", SOURCE, "rev-parse", "HEAD"], text=True).strip()
     if head != REVISION:
         raise SystemExit(f"This patch targets llama.cpp {REVISION}; found {head}")
@@ -41,12 +44,27 @@ def main():
     output_dir = ROOT / "runtime"
     if args.group_small:
         output_dir = output_dir / "grouped"
+    if args.route:
+        output_dir=output_dir / "route"
     output_dir.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(dir=output_dir) as temp:
         work = Path(temp)
         compile_patched(entries, objects, work, ORIGINAL, "wide-unary.patch")
         if args.group_small:
             compile_patched(entries, objects, work, ORIGINAL.with_name("ggml-cpu.c"), "group-small.patch")
+        if args.route:
+            unit=ORIGINAL.with_name("ggml-cpu.c")
+            text=unit.read_text()
+            pos=text.index("    if (ith == 0) {\n        // initialize matrix_row_counts",text.index("static void ggml_compute_forward_mul_mat_id("))
+            patched=work/unit.name
+            patched.write_text(text[:pos]+(ROOT/"benchmarks/route-decode.h").read_text()+text[pos:])
+            entry=next(e for e in entries if Path(e["file"])==unit)
+            cmd=shlex.split(entry["command"])
+            idx=cmd.index("-o")+1
+            obj=objects.index(cmd[idx])
+            objects[obj]=cmd[idx]=str(work/"route.o")
+            cmd[cmd.index(str(unit))]=str(patched)
+            subprocess.run(cmd+["-I"+str(unit.parent)],cwd=BUILD,check=True)
         lib = work / "libggml-cpu.so.1"
         subprocess.run(["c++", "-shared", "-Wl,-soname,libggml-cpu.so.1",
                         "-Wl,-rpath," + str(BUILD / "bin"), "-o", lib, *objects,

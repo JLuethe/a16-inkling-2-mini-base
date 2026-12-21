@@ -100,3 +100,22 @@ Use the optimized CPU launcher for this model. No tested replacement passed both
 * The Cascade copy cache slowed down its target model. Inkling needs fresh routing and a direct read baseline before considering another copy. Existing engine crossover tests favor CPU for every tested prompt length.
 
 Run bash benchmarks/lookup.sh, draft.sh and panel.sh from the project root using the benchmarks/ path. Export H for the HexEngine lab, O for the OpenCL lab and V1 for the b12973 Cascade source/build. The panel gate requires the sibling lab's generated greedy binary and 64-ID file. A missing placement marker returns nonzero by design.
+
+## Direct eight-expert decode path
+
+The isolated route module partitions output rows from the eight selected experts directly across CPU workers on single-token calls. It keeps the model's weight layout, activation conversion, dot primitives and post-scale. Multi-token batches retain upstream routing. It skips building and scanning a 128-entry table during supported one-token calls. No expert copies or route prediction are required.
+
+Four capped cores, one untimed-for-comparison warm-up per text, then direct, baseline, baseline, direct. Each run forces 32 greedy steps and compares all 200,058 logits at all 33 positions against the warm-up. There were zero numerical differences. Timings cover decode and greedy argmax. Prompt and logit comparison time are excluded.
+
+| Model | Cores | Text | Baseline tok/s | Direct tok/s | Change |
+|---|---|---|---:|---:|---:|
+| Experts Q4_0 | 0–3 | prose | 7.87 | 7.47 | −5.1% |
+| Experts Q4_0 | 0–3 | Python | 7.50 | 7.69 | +2.6% |
+| Q4_K_M | 6–9 | prose | 11.20 | 11.75 | +4.9% |
+| Q4_K_M | 6–9 | Python | 11.24 | 12.15 | +8.1% |
+
+[Q4_0 samples](benchmarks/route-q40.csv) and [Q4_K_M samples](benchmarks/route-q4km.csv). Peaks 53.2 and 58.3°C respectively. Compare only within rows. Core selection differs and two repetitions per setting leave considerable uncertainty. Keep the launcher unchanged until repeated tests at production thread counts.
+
+Build with bash "$O/probe-guard.sh" taskset -c 0 python3 benchmarks/build-backend.py --route. Use bash benchmarks/route-test.sh ink1 Inkling-experts-Q4_0.gguf or INK_CORES=6-9 bash benchmarks/route-test.sh ink2 Inkling-2-Mini-Base-Q4_K_M.gguf from the repository root. Use fresh labels. H, V1 and O refer to the same lab directories as the SME control. The experiment uses the tuned wide-unary backend with a single scheduler and enables INKLING_ROUTE only between generations.
+
+A follow-up with 12 threads on cores 6–17 hit the early guard at 70.2°C. That run was terminated and its incomplete timings are excluded. There is no validated production thread-count improvement.
