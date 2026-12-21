@@ -30,7 +30,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--group-small", action="store_true", help="build the serial stretch experiment in runtime/grouped")
     parser.add_argument("--route", action="store_true", help="build isolated one-token routed projections")
+    parser.add_argument("--route-v2", action="store_true", help="build the isolated dynamic routing module")
     args = parser.parse_args()
+    if args.route_v2:
+        args.route=True
     if args.route and args.group_small:
         parser.error("select one experiment")
     head = subprocess.check_output(["git", "-C", SOURCE, "rev-parse", "HEAD"], text=True).strip()
@@ -45,7 +48,7 @@ def main():
     if args.group_small:
         output_dir = output_dir / "grouped"
     if args.route:
-        output_dir=output_dir / "route"
+        output_dir=output_dir / ("route-v2" if args.route_v2 else "route")
     output_dir.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(dir=output_dir) as temp:
         work = Path(temp)
@@ -57,7 +60,7 @@ def main():
             text=unit.read_text()
             pos=text.index("    if (ith == 0) {\n        // initialize matrix_row_counts",text.index("static void ggml_compute_forward_mul_mat_id("))
             patched=work/unit.name
-            patched.write_text(text[:pos]+(ROOT/"benchmarks/route-decode.h").read_text()+text[pos:])
+            patched.write_text(text[:pos]+(ROOT/"benchmarks"/("route-v2.h" if args.route_v2 else "route-decode.h")).read_text()+text[pos:])
             entry=next(e for e in entries if Path(e["file"])==unit)
             cmd=shlex.split(entry["command"])
             idx=cmd.index("-o")+1

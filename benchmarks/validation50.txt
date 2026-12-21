@@ -1,0 +1,50 @@
+In the last week of autumn a gardener found a silver key under the pear tree. It opened
+Write a Python function that counts distinct words without modifying its input.
+Which is larger, 7/12 or 4/7? Explain the comparison.
+Translate the sentence "The ferry leaves at dawn" into Spanish.
+A pond freezes from the top down. Explain why in plain language.
+Return JSON containing two cities and their approximate latitudes.
+What is the difference between a list and a tuple?
+Outline a three-day walking tour of an imaginary island.
+A train covers 150 km in 2.5 hours. Its average speed is
+Summarize this message in five words. Our library will close early on Thursday for painting.
+Write a haiku about a bicycle left beside the sea.
+SELECT category, COUNT(*) FROM inventory GROUP BY category HAVING
+Two boxes contain 17 and 24 books. After donating nine books, how many remain?
+Décris une promenade en forêt en deux phrases.
+Explain why shadows move throughout the day.
+Convert the following to CSV with headings. Ada has three pears. Ben has five plums.
+When would you choose breadth-first search over depth-first search?
+Draft a polite note declining a meeting because of a prior commitment.
+How many seconds are in three quarters of an hour?
+Complete this analogy. A painter uses a brush as a sculptor uses a
+The piano tuner always carried a small envelope full of sand because
+Implement a stable sort of records by date in JavaScript.
+How many distinct arrangements of the letters in LEVEL exist?
+用一句话描述雨后的街道。
+Describe how a solar eclipse differs from a lunar eclipse.
+Extract only the dates. We met on 2025-06-02 and again on 2025-09-18.
+Explain the purpose of a database transaction using a library example.
+Create a shopping list for a picnic for four people.
+If the radius of a circle doubles, its area changes by a factor of
+Rewrite in the active voice. The vase was repaired by Elena.
+Give a museum label for a ceramic cup recovered from a fictional village.
+Write a Rust iterator expression that sums the squares of even integers.
+The first five terms are 1, 1, 2, 3, 5. Give the next three.
+Schreibe zwei kurze Sätze über eine Reise mit dem Zug.
+Describe how tree rings form and what their widths can tell us.
+Format the pairs a=4 and b=9 as a YAML mapping.
+What is a race condition in a multithreaded counter?
+Compare wool and cotton for a lightweight travel blanket.
+A shop reduces a price from 80 to 68. What percentage is the reduction?
+Classify the tone of "I was delighted by the surprise" in one word.
+Begin a dialogue between a clockmaker and an impatient customer.
+Show a C function that reverses a fixed-length array of integers.
+A fair coin is flipped three times. What is the chance of exactly two heads?
+日本語で春の朝を短く描写してください。
+Why do some musical instruments sound different when playing the same note?
+Extract the domain from contact@example.org without including the user name.
+Explain how a circular buffer handles its last position.
+Propose three headings for a community garden newsletter.
+A triangle has angles of 35 and 65 degrees. Find the third angle.
+Rewrite the following as a question. The telescope is in the attic.

@@ -1,0 +1,28 @@
+# Routing validation on Snapdragon X2
+
+The direct path runs single-token 8-of-128 expert matrix products using upstream vector dots. The route-v2 variant stages IDs once in existing scratch, optionally sorts by physical expert index and assigns 64-row groups with a shared atomic cursor. Results are written to the original slots. The prefetch option reads ahead within each expert row sequence. These are opt-in research modules.
+
+Use the same runtime checkout as build-backend.py. Set H and O to the HexEngine and OpenCL lab roots, respectively, and V1 to the original b12973 Cascade build tree. Use a fresh log directory under H/local/log for new runs. The scripts refuse existing labels.
+
+```sh
+bash benchmarks/validate.sh build
+bash benchmarks/validate.sh suite50 4 6-9 benchmarks/validation50.txt 4
+bash benchmarks/validate.sh story128 4 6-9 benchmarks/long.txt 128
+bash benchmarks/validate.sh story512 4 6-9 benchmarks/long.txt 512
+bash benchmarks/dynamic.sh
+python3 benchmarks/check-suite.py suite50 story128 story512 dynamic{2,4,6,8} ahead4 q40dynamic
+```
+
+The first three labels test the original direct module. Each pair starts from an empty state and generates greedily. All 200,058 logits are checked after prefill and after every decode step. The story lengths share one prompt. First EOG of −1 means no end token in the window. The short suite checks fixed lengths even if a model emits an end marker.
+
+The timing screen runs control first and route second. Page faults, clock changes and different CPU capacities confound these individual pairs. Do not select a default from this screen. The eight-worker trial uses cores 0–3 and 6–9. The other trials use consecutive cores starting at 6.
+
+## Findings
+
+The 50 four-step pairs and both longer story runs had zero changed logits. The direct path went from 9.716 to 9.979 tokens/s over 128 decode steps and from 8.957 to 9.211 over 512. Neither reached the 10% target.
+
+For dynamic assignment, six performance cores gave 12.80 to 12.85 tokens/s. The mixed eight-core run fell from 2.79 to 1.52. Keep the workers on one cluster for this shape. The first four-core Q4_K_M and Q4_0 controls were unusually slow. The later prefetch run gave 9.85 to 9.80 on Q4_K_M. Matched warm controls are needed to isolate any effect of read-ahead.
+
+## Upstream scope
+
+A general patch should specialize single-token MUL_MAT_ID after activation conversion, retain quantization-specific vector dot routines and existing scale handling, and partition only requested rows. Keep the generic path for multi-token, reference, noncontiguous, unsupported type and shape cases. Retain tests for duplicate and inactive IDs, strided IDs, broadcast inputs, scaling, expert counts other than 128 and different top-k. This prototype still requires a generalization and a backend operator test before submission.
