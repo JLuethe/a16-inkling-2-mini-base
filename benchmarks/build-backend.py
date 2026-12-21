@@ -31,7 +31,10 @@ def main():
     parser.add_argument("--group-small", action="store_true", help="build the serial stretch experiment in runtime/grouped")
     parser.add_argument("--route", action="store_true", help="build isolated one-token routed projections")
     parser.add_argument("--route-v2", action="store_true", help="build the isolated dynamic routing module")
+    parser.add_argument("--general", action="store_true", help="build only the generic direct-ID candidate")
     args = parser.parse_args()
+    if args.general:
+        args.route=True
     if args.route_v2:
         args.route=True
     if args.route and args.group_small:
@@ -48,11 +51,12 @@ def main():
     if args.group_small:
         output_dir = output_dir / "grouped"
     if args.route:
-        output_dir=output_dir / ("route-v2" if args.route_v2 else "route")
+        output_dir=output_dir / ("general" if args.general else "route-v2" if args.route_v2 else "route")
     output_dir.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(dir=output_dir) as temp:
         work = Path(temp)
-        compile_patched(entries, objects, work, ORIGINAL, "wide-unary.patch")
+        if not args.general:
+            compile_patched(entries, objects, work, ORIGINAL, "wide-unary.patch")
         if args.group_small:
             compile_patched(entries, objects, work, ORIGINAL.with_name("ggml-cpu.c"), "group-small.patch")
         if args.route:
@@ -60,7 +64,9 @@ def main():
             text=unit.read_text()
             pos=text.index("    if (ith == 0) {\n        // initialize matrix_row_counts",text.index("static void ggml_compute_forward_mul_mat_id("))
             patched=work/unit.name
-            patched.write_text(text[:pos]+(ROOT/"benchmarks"/("route-v2.h" if args.route_v2 else "route-decode.h")).read_text()+text[pos:])
+            header=ROOT/"benchmarks"/("route-v2.h" if args.route_v2 else "route-decode.h")
+            if args.general:header=ROOT/"runtime/general-route.h"
+            patched.write_text(text[:pos]+header.read_text()+text[pos:])
             entry=next(e for e in entries if Path(e["file"])==unit)
             cmd=shlex.split(entry["command"])
             idx=cmd.index("-o")+1

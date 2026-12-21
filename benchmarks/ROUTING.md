@@ -37,3 +37,11 @@ Build the PMU collector described in the [HexEngine lab](https://github.com/JLue
 | Q4_0 experts |+0.85%|−0.27%|38,454,338,558|2,184,197,466|
 
 The large cold-control differences disappeared. Q4_0 remains slower in absolute throughput despite fewer counted events. The small code regression does not establish a general regression from this route. Counters span the whole command, including loading, prefill and both routes, and do not measure DRAM bytes or isolate scheduling costs. Peak 41.1°C and 53.1°C respectively.
+
+## Shape-general CPU candidate
+
+The [standalone patch](general.patch) targets 59b7165 and uses GGML_CPU_DIRECT_ID as an opt-in switch. It has no dependency on the Inkling unary patch. The implementation keeps the original single-row dot routines and divides requested rows into 16-row chunks. It accepts one token, 1–16 requested experts and either broadcast or per-expert inputs. Other shapes use the existing implementation.
+
+Run bash benchmarks/general.sh in the routing environment. The checked build inserts a diagnostic only into its private copy and verifies 896 dispatches. [All 896 operator comparisons](general.csv) matched on 172,480 outputs, with 35-row tails, 8/32/128 experts, 1/2/4/8/16 active IDs where supported, Q4_0/Q4_K/Q5_0/Q6_K, one/two workers, optional inactive last ID and optional per-expert scaling. Peak 41.7°C during verification. Cases with one ID intentionally exercise both input constructors even though their shapes coincide.
+
+This candidate is for review. A reproducible warm speed advantage, wider operator coverage and removal of the experimental environment switch are outstanding. No upstream submission.
