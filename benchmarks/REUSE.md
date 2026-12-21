@@ -17,3 +17,21 @@ For Inkling, threshold 3 retained 5,799 of 6,088 hits and reduced the wrong-line
 Use the [Cascade conversations](https://github.com/JLuethe/nemotron-cascade-3-snapdragon/blob/399b1c6/research/v3/conversations.txt), split on the three-dash separator with a trailing newline per text. Conversation 1 trains the static baseline. Conversations 4 and 7 evaluate all methods. Use the CPU-only [capture probe](ceiling/capture.cpp) on b12973 with two threads on cores 0 and 1, no repacking. For Qwen4 explicitly select LLAMA_LOAD_MODE_MMAP and LLAMA_LAZY_MODE_ON. The three arguments are the model, prompt file and /dev/null for unused logits. Save stdout and successful exit codes as out and exit in separate MODEL-ID folders under the input directory, with model keys cascade, inkling and qwen. Run benchmarks/reuse-night.py on that directory. Never include failed or incomplete traces.
 
 A previous Inkling conversation 0 capture was interrupted when systemd-oomd killed the terminal scope. It is excluded. New captures ran one at a time with memory guardrails, using the isolated runner for all new requests after the interruption. Peak recorded temperature for the analysis set was 56.3°C.
+
+## Row prefetch with live CPU generation
+
+Use [distance.sh](distance.sh) with the weighted routing module built from route-v2.h, H pointing to the HexEngine lab, V1 pointing to the b12973 checkout, and N an existing fresh scratch directory. Build the process counter wrapper from H/scripts/pmu.c as H/local/pmu. Workers use cores 0, 1, 6 and 7 with uclamp maximum 340. The direct route partitions the projections for eight experts. It can prefetch a later row of the current expert, independently of the speculative next-token experiments above. Expert IDs and the last-row boundary are checked before issuing hints.
+
+The [16-step sweep](distance.csv) has one warmup and two reversed passes per mode. Generic, dynamic, equal, weighted with no hints and weighted at 1, 4 and 16 rows use codes −3, −2, −1, 0, 1, 4 and 16. Equal assignment averaged 7.659 tokens/s, dynamic 8.364 and weighted without hints 8.396. The 16-row setting led the three hint candidates at 8.384 tokens/s.
+
+The [128-step comparison](distance-long.csv) uses an independent story. The initial attempt overlapped an unintended server load, so it was discarded. These figures come from a clean repeat with one warmup and two measured runs per mode. All logits matched. The short and long jobs peaked at 57.1°C and 47.5°C respectively.
+
+| Mode | Median tokens/s | Range |
+|---|---:|---:|
+| Generic | 8.134 | 8.128–8.139 |
+| Weighted | 8.196 | 8.191–8.200 |
+| Weighted, 16 rows ahead | 8.187 | 8.186–8.189 |
+
+The weighted gain of 0.76% over generic exceeds the within-pair spread on this story. Two measurements on one prompt cannot establish generality. The hint gave no additional benefit. Keep defaults unchanged.
+
+[Process counters](distance-pmu.csv) cover loading and all modes together. The ten event records have equal enabled and running times. No multiplexing was observed. The zero L3 allocation count is inconclusive. The 14.08 billion backend memory-stall counts cannot be attributed to individual modes or translated to DRAM bytes.
