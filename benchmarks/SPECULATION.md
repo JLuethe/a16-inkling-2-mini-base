@@ -16,3 +16,9 @@ The best case was 18.8% faster. Even one rebuild erased the prose benefit. Keep 
 ## Recurrent rollback fails the gate
 
 An isolated run with INK_SNAPSHOTS=1 requested six recurrent snapshots. The prose cases and fixed coding case matched the corresponding control without reconstruction. Adaptive code generation differed and stopped the run at 43.6°C. No speed claim for that failing result. [Partial observations](spec-rollback-partial.csv) preserve the mismatch. The cause could include batched rounding or state restoration. Compare first divergent logits and post-rejection states before considering this mode. Run python3 benchmarks/spec-report.py to check the saved outcomes.
+
+## First differing decision
+
+The [decision trace](decision.csv) uses the second prompt and a fresh context for each policy via a state clear. Generated token 1 comes from prefill. Later IDs are paired by their position in the actual decision streams, excluding an unused final bonus. At **token 55**, CPU selected ID 68295 with a top-two margin of 0.30011. The verifier selected 69677 with margin 0.01427. This was the third prediction in call 19 after accepting two of six proposals. Call 18 had accepted all six. The mismatch therefore preceded the rollback for call 19. Earlier rollbacks and different batch arithmetic are still potential causes. The trace recorded 52.3°C peak.
+
+Run bash benchmarks/spec-diagnostic.sh then python3 benchmarks/decision-report.py in the same environment. The trace compares the actual emitted predictions and stops reporting at the first mismatch. Timing includes diagnostic overhead.
