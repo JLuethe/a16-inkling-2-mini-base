@@ -46,3 +46,22 @@ The archived total times include rollback and rebuild. They cannot identify a de
 The harness generates an independent greedy reference then checks exactly the same continuation at fixed depths 1–6. INK_REVERSE reverses the order of those six trials. Proposals leave room for the last target token so each method verifies the same number of positions. The clock excludes prompt processing. Verification includes batch construction, target evaluation and argmax. Recovery includes suffix removal or complete rebuild. The total step also includes acceptance and bookkeeping. CSV output is buffered outside the timed loop.
 
 After a successful complete run use python3 benchmarks/spec-cost.py TRACE.csv. For each depth the required mean acceptance equals mean step cost divided by mean serial step cost minus one. Speed ratio includes observed acceptance and recovery. Require both orders, warmups, all expected cases and independent correctness before recommending any depth. The generated binary linked against b12973. A synthetic timing fixture and five rejection tests passed. No new model timings were collected.
+
+## Break-even depth for repetition
+
+[Proposal timing](draft-cost.csv) uses the existing suffix code and saved native continuations. The [replay](draft-cost.cpp) loaded only the vocabulary, verified the two native ID histories agreed through its wrapper, pinned core 6 at clamp 340 and timed seven sets of 512 repetitions after warmup. Peak 37.0°C and 135 MiB cgroup memory. Depth 0 denotes the adaptive schedule. Reproduce with bash benchmarks/draft-cost.sh CASE_DIRECTORY BUILD_PARENT LOG_DIRECTORY under the isolated guard, then python3 benchmarks/depth-fit.py with the resulting CSV in benchmarks/draft-cost.csv.
+
+Only case 3 met the no-rejection condition and matched the archived verifier, offer and acceptance counts in both modes. Prose failed count matching. Code and reasoning required rebuilds. The two eligible [live measurements](spec.csv) used 13 calls for 51 proposals at depth four and 11 calls for 53 adaptive proposals. Every proposal was accepted. The verifier evaluated 64 rows in both schedules. The original loop sometimes consumes the entire remaining budget in a draft, whereas the serial loop evaluates 63 rows. The replay preserves that detail. Native tokens are a proxy because spec.csv did not retain the original IDs.
+
+The live totals were 5.580311 s and 5.399429 s. Draft time in replay was 0.944 and 0.886 microseconds per **whole response**, respectively. Subtracting those estimates leaves 429.25 and 490.86 ms per verification call including bookkeeping. Fitting total verification cost as calls × 90.441 ms + rows × 68.822 ms yields these [estimates](depth-fit.csv) against the measured serial 6.413973 s.
+
+| Fixed proposal depth | Seconds | Interpretation |
+|---|---:|---|
+| 1 | 7.299 | Below serial throughput |
+| 2 | 6.235 | First estimated win, 2.87% headroom |
+| 3 | 5.852 | Estimated |
+| 4 | 5.580 | Measured anchor |
+| 5 | 5.399 | Same call count as adaptive |
+| 6 | 5.150 | Extrapolated |
+
+Two anchors determine both coefficients, leaving no independent fit validation. One additional rejection or a small batch-efficiency change could reverse the depth-two result. This estimate concerns the effective verifier including host work on a repeated sentence. No isolated verifier measurement or general depth recommendation follows. Use the separate timer harness for validation after memory clearance.
