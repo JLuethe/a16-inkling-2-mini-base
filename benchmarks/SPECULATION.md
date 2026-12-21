@@ -22,3 +22,9 @@ An isolated run with INK_SNAPSHOTS=1 requested six recurrent snapshots. The pros
 The [decision trace](decision.csv) uses the second prompt and a fresh context for each policy via a state clear. Generated token 1 comes from prefill. Later IDs are paired by their position in the actual decision streams, excluding an unused final bonus. At **token 55**, CPU selected ID 68295 with a top-two margin of 0.30011. The verifier selected 69677 with margin 0.01427. This was the third prediction in call 19 after accepting two of six proposals. Call 18 had accepted all six. The mismatch therefore preceded the rollback for call 19. Earlier rollbacks and different batch arithmetic are still potential causes. The trace recorded 52.3°C peak.
 
 Run bash benchmarks/spec-diagnostic.sh then python3 benchmarks/decision-report.py in the same environment. The trace compares the actual emitted predictions and stops reporting at the first mismatch. Timing includes diagnostic overhead.
+
+## Native llama.cpp control
+
+Run bash benchmarks/native.sh none ngram-simple with b12973 followed by python3 benchmarks/native-report.py. The wrapper launches one transient offline CPU-only server per mode on loopback using four performance cores, repacking disabled, n-gram size four and draft length four. Each request uses greedy sampling and no prompt cache. Peak 38.4°C for control, 57.9°C for n-grams. Both servers were stopped after the requests.
+
+All four [native pairs](native.csv) matched token for token. Repetition accepted 50/50 drafts, improving decode from 9.81 to 11.30 tokens/s and request time from 8.14 to 7.29 seconds. Reasoning accepted 1/8 and slowed from 9.85 to 8.31 tokens/s. Prose and code decode changed by less than 1%. Total sequential request time was 31.40 seconds for control and 31.38 for n-grams. Keep ordinary generation as default. Native completion accounting includes the stop token in the reasoning case. Compare only within each harness.
