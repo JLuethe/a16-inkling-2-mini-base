@@ -7,7 +7,7 @@
 +    // For one token, partition the requested projection matrices directly.
 +    bool direct_id = n_ids>0 && n_ids<=16 && n_as>=n_ids && ne01>0 && ids->ne[1]==1 && ids->type==GGML_TYPE_I32 &&
 +       ne12==1 && ne13==1 && ne03==1 && (ne11==1 || ne11==n_ids) &&
-+       src1->type==GGML_TYPE_F32 && (type==GGML_TYPE_Q4_0 || type==GGML_TYPE_Q4_K || type==GGML_TYPE_Q5_0 || type==GGML_TYPE_Q6_K) &&
++       src1->type==GGML_TYPE_F32 && dst->type==GGML_TYPE_F32 && (type==GGML_TYPE_Q4_0 || type==GGML_TYPE_Q4_K || type==GGML_TYPE_Q5_0 || type==GGML_TYPE_Q6_K) &&
 +       !params->use_ref && ggml_is_contiguous(dst) && getenv("GGML_CPU_DIRECT_ID");
 +    if (direct_id) {
 +        int32_t seen[16];

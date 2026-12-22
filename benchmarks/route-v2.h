@@ -1,7 +1,7 @@
     // One token only. Partition the eight requested projection matrices directly.
     if(n_ids==8 && n_as==128 && ids->ne[1]==1 && ids->type==GGML_TYPE_I32 &&
        ne12==1 && ne13==1 && ne03==1 && (ne11==1 || ne11==8) &&
-       src1->type==GGML_TYPE_F32 && (type==GGML_TYPE_Q4_0 || type==GGML_TYPE_Q4_K || type==GGML_TYPE_Q5_0 || type==GGML_TYPE_Q6_K) &&
+       src1->type==GGML_TYPE_F32 && dst->type==GGML_TYPE_F32 && (type==GGML_TYPE_Q4_0 || type==GGML_TYPE_Q4_K || type==GGML_TYPE_Q5_0 || type==GGML_TYPE_Q6_K) &&
        !params->use_ref && getenv("INKLING_ROUTE")){
         // The generic ID operator already reserves aligned scratch for counts and chunks.
         const bool dynamic=getenv("INK_DYNAMIC")!=NULL;

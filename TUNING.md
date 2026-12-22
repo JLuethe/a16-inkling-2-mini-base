@@ -139,3 +139,9 @@ To reproduce, set H to the HexEngine lab, O to [OpenCL lab 190853c](https://gith
 ### Cache pressure
 
 [Dependent reads](benchmarks/slot-residency.csv) walk all 1,152 shuffled cache lines of a synthetic 72 KiB expert after walking zero to 127 others. Randomized gap order, 31 trials per gap. CPU 6 took 3.802 µs with no interference and 8.854 µs after 127 other experts. CPU 0 rose from 6.146 to 9.115 µs. Median L2 refill counts were zero at every gap. Treat the timings as latency under competition. Cache residency and the level serving these reads remain undetermined. Reproduce with benchmarks/slot-residency.sh and summarize the fresh directory using benchmarks/slot-residency.py.
+
+### Longer gaps and grouped counters
+
+The [extended probe](benchmarks/slot-pressure.csv) brackets each dependent 72 KiB walk with a synchronized userspace PMU group. The first pass follows a randomized gap of 0 to 1,024 other 72 KiB groups. The second repeats immediately. These are synthetic memory references with no weight calculations. Run benchmarks/slot-pressure.sh in a fresh directory and process with benchmarks/slot-pressure.py under the guard.
+
+On CPU 6, median first-pass time rose from 4.375 µs at zero gap to 7.187 µs after 32 groups (2.25 MiB) and 9.114 µs after 1,024 (72 MiB). At that last gap, the immediate repeat took 4.271 µs. Median L2 read misses dropped from five to zero. CPU 0 had 17 then zero L2 read misses after 72 MiB. Its first walk took 10.051 µs and the second 7.500 µs. Each gap used 21 trials. The probe includes counter and clock overhead and relies on hardware-specific event definitions. It measures a physical reuse penalty by competing footprint. It cannot infer the exact residence time of any specific expert or convert bus events to DRAM bytes.

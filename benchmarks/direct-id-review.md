@@ -21,3 +21,20 @@ From the Inkling repository root, with H and V1 as described in [routing validat
 - All 244,160 output comparisons passed on the pinned ARM build. The extension peaked at 44.0°C.
 
 The model-level tests in this repository use different routing variants. Their timing is insufficient to claim a gain from this revised patch. Repeat on current upstream with matched warm ABBA pairs and additional architectures before proposing default dispatch. AI assistance was used in implementation, test generation and analysis.
+
+## December 22 follow-up
+
+The patch applies cleanly to both the pinned source and the December 22 upstream ggml-cpu.c at 3f463db4e79139350ce5ab235de63bcc4bb5efdd. Only the pinned build was executed. Upstream now allows BF16 output. The private implementation stores float, so the patch and both local route headers now explicitly require FP32 output. [Predicate check](direct-types.py) compiles the actual dispatch condition and checks F32 acceptance plus BF16 and F16 rejection. Run it under the guard with V1 set. Full upstream BF16 graph coverage remains necessary.
+
+Reproduce with `bash benchmarks/direct-warm.sh NEW_ABSOLUTE_DIRECTORY` and the same N trace root as the SME operator. This repeats the earlier coverage suite, verifies 5,616 dispatch markers including warmup and rebuilds with trace calls removed. Each timing pair replays 108 distinct time steps with changing input and expert IDs. Both runs of each pinned configuration use the same history, inputs and randomized weights. Timings exclude input writes, output poison and comparison. All scores were finite and equal. Each row reports the median stock time divided by direct time across twelve pairs.
+
+| Format | Input rows | Four workers | Repeat | One worker | Repeat |
+|---|---:|---:|---:|---:|---:|
+| Q4_0 | 1 | 1.0834 | 1.0830 | 1.0513 | 1.0550 |
+| Q4_0 | 8 | 1.0844 | 1.0890 | 1.0549 | 1.0548 |
+| Q4_K | 1 | 1.0738 | 1.0743 | 1.0485 | 1.0505 |
+| Q4_K | 8 | 1.0725 | 1.0707 | 1.0483 | 1.0490 |
+
+The persistent pools won 95/96 [four-worker](direct-four.csv) [pairs](direct-repeat-four.csv) and 94/96 [one-worker](direct-one.csv) [pairs](direct-repeat-one.csv). The [default pool](direct-warm.csv) had unstable timing including Q4_0 broadcast regression. Pool lifetime and affinity changed together. These results cannot explain the original model-level regression by themselves. Use direct-warm.py CSV under the guard to recompute the ratios. No performance forecast for other architectures or full generation.
+
+Related work to compare before proposing a change includes [small-batch balancing](https://github.com/ggml-org/llama.cpp/pull/34600), [inactive rows](https://github.com/ggml-org/llama.cpp/pull/35105) and [repacked projections](https://github.com/ggml-org/llama.cpp/pull/32946). This candidate is for the regular CPU path only.
