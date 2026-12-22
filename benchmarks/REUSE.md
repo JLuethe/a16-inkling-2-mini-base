@@ -67,3 +67,30 @@ The [operator comparison](slot-graph.csv) checks the first 12 positions at layer
 Run `python3 benchmarks/slot-distance.py TRACE4 TRACE7 gaps` or replace gaps with predict under the lab guard. Trace 0 denotes history 4. The [distance bins](slot-gaps.csv) have inclusive upper endpoints. Among 41,469 returning experts after a gap, retaining history through 1, 4, 8, 16 and 128 steps preserved 6,922, 16,600, 21,278, 23,853 and 25,818 exact slots respectively. All immediate repeats retained their slot. No assumption of physical cache lifetime is needed.
 
 The [next-layer predictor](slot-predict.csv) trains on one trace, freezes its counts and tests on the other, then swaps roles. It averages eight conditional probabilities with eight marginal pseudo-observations each. Unfiltered top-one hits were 5,477 of 9,964 versus 4,377 for a layer-specific frequency baseline. At a score threshold of 0.5 it hit 4,690 of 8,120 predictions. This leaves 3,430 potential wasted reads. Keep physical prefetch disabled until a bounded test measures real stall savings.
+
+### What reached the hardware counters
+
+Run `bash benchmarks/slot-profile.sh FRESH_ABSOLUTE_DIRECTORY` and summarize the directory with benchmarks/slot-counter-report.py under the guard. The profile uses the recorded 108 positions at layer 0 of history 7, replayed 32 times on synthetic Q4_K experts with 256 input columns and 512 output rows. ggml strict placement targets CPUs 0, 1, 6 and 7. Capacity weights are 584 and 1024 respectively for the two CPU groups. Session state resets on every pass. Check mode compares one full pass of each policy with stock before timing. All 3,096,576 checked values matched. The timed interval includes scheduling and copying the small graph inputs. The PMU interval starts after model setup and spans the timed loop. Per-thread user counters must run without multiplexing. Bus events cannot be converted directly to DRAM bytes.
+
+| Policy | Assignment | First µs/step | Reverse µs/step |
+|---|---|---:|---:|
+| 0 | Equal, rank order | 34.65 | 34.70 |
+| 1 | Equal, return slots | 34.67 | 34.44 |
+| 2 | Weighted, return slots | 28.20 | 28.12 |
+| 3 | Weighted, rank order | 27.80 | 28.14 |
+| 4 | Dynamic chunks of 128 rows, return slots | 28.05 | 28.35 |
+| 5 | Policy 2 with four-row prefetch | 28.23 | 28.56 |
+| 6 | Same hint only after three hits in the preceding five positions | 28.51 | 27.89 |
+
+[Hardware counters](slot-profile.csv) show that policy 1 reduced total L2 refills across the two passes from 1,226,064 to 808,913 but left elapsed time nearly unchanged. Policy 3 reduced mean step time about 19% versus policy 0. With the same weighting, return slots and prefetch produced no consistent additional speedup. Policy 4 incurred over six million memory stall cycles per run. Preserve the simple weighted control. A single repeated layer overstates potential cross-token locality. Use independent model histories before adopting any policy.
+
+### Q4_0 regression check
+
+Run `bash benchmarks/slot-quant.sh FRESH_ABSOLUTE_DIRECTORY` followed by slot-counter-report.py with the q40 or q4k subdirectory and the additional argument quant. Both builds use the same test geometry and change only quantization. Mode 7 runs the stock operator. Modes 0 and 3 use direct rank order with equal or capacity-weighted splits. The first diagnostic had unused routing calculations in mode 7. These measurements exclude that work.
+
+| Projection | Stock mean µs | Equal mean µs | Weighted mean µs | Weighted memory stall cycles across both runs |
+|---|---:|---:|---:|---:|
+| [Q4_0](slot-q40.csv) | 36.19 | 34.28 | 29.87 | 18,176,553 |
+| [Q4_K](slot-q4k.csv) | 35.86 | 34.59 | 28.00 | 2,545,824 |
+
+Both weighted operators beat their respective stock controls in both orders. Q4_0 recorded more memory stall cycles than Q4_K here. This does not explain the earlier whole-model regression. Repeat with representative hidden widths and layer transitions before selecting a default. Counters refer to the profiled CPU threads, with kernel events excluded.
