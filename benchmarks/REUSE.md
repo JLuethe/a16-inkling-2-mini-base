@@ -55,3 +55,15 @@ Run `bash affinity-replay.sh FRESH_ABSOLUTE_DIRECTORY` here with H set to the He
 Run `bash return-replay.sh FRESH_ABSOLUTE_DIRECTORY` with the same H and N. Policy 1 reserves only the previous step. Policy −2 also remembers the last slot of each of 128 experts in each layer. After reserving immediate repeats it assigns returning experts their old slot if available, breaking conflicts by current routing rank. Reset the state for each conversation. Keep the original rank for all tensor addresses.
 
 In [two trace replays](return.csv) both policies retained the exact slot for all 30,071 immediate repeats. Among 41,469 selections seen previously but absent one step ago, exact slot retention rose from 6,922 (16.7%) to 25,818 (62.3%). These counts exclude the first five steps. The five previous replay policies reproduced their stored output. Gaps can be long enough to evict weights. Measure actual stalls and tokens/s before integrating this with a persistent inference scheduler.
+
+### Isolated CPU graph
+
+From the repo root, run `bash benchmarks/slot-graph.sh FRESH_ABSOLUTE_DIRECTORY` with H, N and V1 from the earlier tests. The graph harness owns a routing session with 48 independent layer histories. It resets state between conversations and passes one permutation per step through a private fifth input to both projections. This avoids storing model pointers or conversation state inside a global worker. The experimental CPU module uses the permutation for work assignment and preserves the original indexes for all weights, activations and outputs. Do not load this module with arbitrary graphs.
+
+The [operator comparison](slot-graph.csv) checks the first 12 positions at layers 0, 23 and 47 in each archived trace. Synthetic 256 × 35 matrices cover Q4_0, Q4_K, Q5_0 and Q6_K with one and four workers. Both shared and per-slot inputs matched stock on all 322,560 values. The trace confirms 1,152 scheduled operators. The process mask allowed CPUs 0, 1, 6 and 7. It did not pin individual threads or measure cache hits, model logits or throughput.
+
+### Expiration and predictions
+
+Run `python3 benchmarks/slot-distance.py TRACE4 TRACE7 gaps` or replace gaps with predict under the lab guard. Trace 0 denotes history 4. The [distance bins](slot-gaps.csv) have inclusive upper endpoints. Among 41,469 returning experts after a gap, retaining history through 1, 4, 8, 16 and 128 steps preserved 6,922, 16,600, 21,278, 23,853 and 25,818 exact slots respectively. All immediate repeats retained their slot. No assumption of physical cache lifetime is needed.
+
+The [next-layer predictor](slot-predict.csv) trains on one trace, freezes its counts and tests on the other, then swaps roles. It averages eight conditional probabilities with eight marginal pseudo-observations each. Unfiltered top-one hits were 5,477 of 9,964 versus 4,377 for a layer-specific frequency baseline. At a score threshold of 0.5 it hit 4,690 of 8,120 predictions. This leaves 3,430 potential wasted reads. Keep physical prefetch disabled until a bounded test measures real stall savings.
