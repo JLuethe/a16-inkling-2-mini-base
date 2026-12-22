@@ -38,3 +38,9 @@ Reproduce with `bash benchmarks/direct-warm.sh NEW_ABSOLUTE_DIRECTORY` and the s
 The persistent pools won 95/96 [four-worker](direct-four.csv) [pairs](direct-repeat-four.csv) and 94/96 [one-worker](direct-one.csv) [pairs](direct-repeat-one.csv). The [default pool](direct-warm.csv) had unstable timing including Q4_0 broadcast regression. Pool lifetime and affinity changed together. These results cannot explain the original model-level regression by themselves. Use direct-warm.py CSV under the guard to recompute the ratios. No performance forecast for other architectures or full generation.
 
 Related work to compare before proposing a change includes [small-batch balancing](https://github.com/ggml-org/llama.cpp/pull/34600), [inactive rows](https://github.com/ggml-org/llama.cpp/pull/35105) and [repacked projections](https://github.com/ggml-org/llama.cpp/pull/32946). This candidate is for the regular CPU path only.
+
+## Current upstream review
+
+Run `python3 benchmarks/export-direct.py PATH_TO_GGML_CPU_C` under the lab guard to emit the current diff. The script requires an unmodified source file, applies general.patch with zero fuzz in memory and verifies the float guards and insertion site. The resulting review variant replaces the environment lookup with a compile-time switch so all workers agree on eligibility.
+
+On [llama.cpp 3f463db](https://github.com/ggml-org/llama.cpp/commit/3f463db4e79139350ce5ab235de63bcc4bb5efdd), the original hunk shifted by 41 lines. The regenerated diff applied with zero fuzz. AArch64 syntax checks passed with GGML_CPU_EXPERIMENTAL_DIRECT_ID both defined and undefined using matching upstream headers. The previous build's headers lacked PTQ1_0. Current-tree linking, the operator suite and model generation remain pending. This change covers the direct single-token path. Persistent history and predictive scheduling remain separate experiments.
