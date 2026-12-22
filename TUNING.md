@@ -119,3 +119,23 @@ Four capped cores, one untimed-for-comparison warm-up per text, then direct, bas
 Build with bash "$O/probe-guard.sh" taskset -c 0 python3 benchmarks/build-backend.py --route. Use bash benchmarks/route-test.sh ink1 Inkling-experts-Q4_0.gguf or INK_CORES=6-9 bash benchmarks/route-test.sh ink2 Inkling-2-Mini-Base-Q4_K_M.gguf from the repository root. Use fresh labels. H, V1 and O refer to the same lab directories as the SME control. The experiment uses the tuned wide-unary backend with a single scheduler and enables INKLING_ROUTE only between generations.
 
 A follow-up with 12 threads on cores 6–17 hit the early guard at 70.2°C. That run was terminated and its incomplete timings are excluded. There is no validated production thread-count improvement.
+
+## Routed prompt operator on four cores
+
+[108 paired graph timings](benchmarks/slot-sme.csv) used the first-layer routes from three recorded histories, randomized Q4_K weights and changing FP32 inputs. Each step rotates the token order. The baseline is b12973 CPU_REPACK MUL_MAT_ID. The experimental ggml custom node groups by expert, assigns larger groups first using padded tile cost, gathers input, executes SME and scatters to the original order. Both graphs use the same four-worker backend on cores 6–9. No changes to the launcher.
+
+| History | Tokens | Wins out of 36 | Median stock time / candidate time | Stock first | Candidate first |
+|---|---:|---:|---:|---:|---:|
+| 1 | 89 | 35 | 1.115 | 1.043 | 1.169 |
+| 4 | 104 | 36 | 1.162 | 1.132 | 1.260 |
+| 7 | 108 | 36 | 1.147 | 1.078 | 1.189 |
+
+All 44,384,256 timed outputs matched exactly. Peak sampled temperature during these graphs was 43.4 °C. Order matters, and the repetitions share routing patterns. This measures one operator with synthetic K=256, M=512 and 128 experts. These are batched prompt tests, with no evidence yet of a generation gain.
+
+The first dense arithmetic implementation differed by up to 0.00001526. Matching the ordered GEMV accumulation eliminated the differences. Spawning workers per call still lost six of twelve pairs. The custom node reuses the CPU worker pool. A production patch needs a fallback for unsupported geometry, a measured threshold per occupancy, workspace accounting and tests on complete prompts. Never substitute this path for general MUL_MAT_ID or mix dense and routed accumulation contracts.
+
+To reproduce, set H to the HexEngine lab, O to [OpenCL lab 190853c](https://github.com/JLuethe/snapdragon-x2-opencl-lab/commit/190853c), V1 to the pinned runtime build root and N to the private trace root with inkling-{1,4,7}/out. Run `bash benchmarks/slot-sme.sh FRESH_ABSOLUTE_DIRECTORY` and summarize with benchmarks/slot-sme-report.py under the same guard. The harness requires assertions and a 64-byte SME streaming vector.
+
+### Cache pressure
+
+[Dependent reads](benchmarks/slot-residency.csv) walk all 1,152 shuffled cache lines of a synthetic 72 KiB expert after walking zero to 127 others. Randomized gap order, 31 trials per gap. CPU 6 took 3.802 µs with no interference and 8.854 µs after 127 other experts. CPU 0 rose from 6.146 to 9.115 µs. Median L2 refill counts were zero at every gap. Treat the timings as latency under competition. Cache residency and the level serving these reads remain undetermined. Reproduce with benchmarks/slot-residency.sh and summarize the fresh directory using benchmarks/slot-residency.py.
